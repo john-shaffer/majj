@@ -1,0 +1,25 @@
+name = "- n sets jj new's arguments in a menu"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo && cd repo && jj describe -m 'First'"
+
+[[steps]]
+run = "cd repo && printf -- '-nmSecond\\re' | majj"
+
+[steps.expected]
+stdout-contains = ["jj new\n", " m  message        Second\n", " e  edit           no (--no-edit)\n"]
+
+[[steps]]
+run = "cd repo && printf -- '-nmSecond\\ren' | majj > /dev/null && jj log --no-graph -r 'children(@)' -T description && jj log --no-graph -r @ -T description"
+
+[steps.expected]
+stdout = "Second\nFirst\n"

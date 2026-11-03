@@ -1,0 +1,26 @@
+name = "k discards the line at point, and ctrl+z undoes it"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo && cd repo && printf 'one\\n' > a.txt && jj commit -m 'Add a.txt' && printf 'one\\ntwo\\nthree\\n' > a.txt"
+
+# On the +two line.
+[[steps]]
+run = "cd repo && printf ']]\\t\\033[B\\033[B\\033[Bk' | majj && cat a.txt"
+
+[steps.expected]
+stdout-contains = ["     one\n[ ] +three\n", "one\nthree\n"]
+
+[[steps]]
+run = "cd repo && printf '\\032' | majj > /dev/null && cat a.txt"
+
+[steps.expected]
+stdout = "one\ntwo\nthree\n"

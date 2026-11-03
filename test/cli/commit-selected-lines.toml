@@ -1,0 +1,39 @@
+name = "c commits the selected lines with a description from the editor"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EDITOR = "sh ${TACT_WORK_DIR}/edit.sh"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[setup.files."edit.sh"]
+content = '''
+cp "$1" "$HOME/draft.txt"
+printf 'Capitalize two\n' > "$1"
+'''
+
+[[steps]]
+run = "jj git init repo && cd repo && printf 'one\\ntwo\\n' > a.txt && jj commit -m 'Add a.txt' && printf 'one\\nTWO\\nthree\\n' > a.txt"
+
+# ] twice moves to a.txt, tab shows its diff, and the arrows move to the
+# -two and +TWO lines to select them.
+[[steps]]
+run = "cd repo && printf ']]\\t\\033[B\\033[B\\033[B \\033[B c' | majj"
+
+[steps.expected]
+exit-code = 0
+stdout-contains = ["│  Capitalize two\n", "[ ] +three\n"]
+
+[[steps]]
+run = "cd repo && jj diff --git -r @- && jj log --no-graph -r @- -T description"
+
+[steps.expected]
+stdout-contains = ["-two\n+TWO\n", "Capitalize two\n"]
+stdout-not-contains = "three"
+
+[steps.expected.files."draft.txt"]
+contains = ["JJ: ignore-rest", "+TWO"]

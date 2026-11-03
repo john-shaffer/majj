@@ -1,0 +1,30 @@
+name = "The editor comes from ui.editor, like jj's, and an empty commit message cancels"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = '''
+[ui.editor]
+command = ["sh", "-c", 'printf "%s\n" "${MESSAGE-$DEFAULT}" > "$0"', "$path"]
+env = { DEFAULT = "Described by the editor" }
+'''
+
+[[steps]]
+run = "jj git init repo && cd repo && echo a > a.txt"
+
+[[steps]]
+run = "cd repo && printf 'd' | majj && jj log --no-graph -r @ -T description"
+
+[steps.expected]
+stdout-contains = "Working copy  (@) : "
+stdout-matches = '(?m)^Described by the editor$'
+
+[[steps]]
+run = "cd repo && jj describe -m '' && printf 'c' | MESSAGE='JJ: only a comment' majj && jj log --no-graph -r @ -T 'description ++ \"|\"'"
+
+[steps.expected]
+stdout-contains = ["Commit canceled.\n|"]

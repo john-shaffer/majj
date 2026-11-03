@@ -5,7 +5,10 @@
    [clojure.string :as str]
    [majj.error :as error]
    [majj.jj-args :as jj-args]
-   [majj.status :as status]))
+   [majj.status :as status])
+  (:import
+   (java.nio.file Files)
+   (java.nio.file.attribute FileAttribute)))
 
 (defn run-jj
   "Runs jj with `args` in `cwd`, returning its output, or throwing a
@@ -48,3 +51,24 @@
   "See majj.status/graph-revset."
   [root recent-changes]
   (status/graph-revset (config-get root "revsets.log") recent-changes))
+
+(defn with-selection
+  "Calls `run` with the arguments that limit a jj command to `selection` (see
+  majj.jj-args/selection-args), writing partially selected files' content to
+  a temporary directory for the diff editor to copy. No selection means no
+  arguments, so the command applies to everything."
+  [selection run]
+  (cond
+    (nil? selection) (run [])
+    (empty? (:partial-files selection)) (run (jj-args/selection-args selection nil))
+    :else
+    (let [staged-dir (.toFile (Files/createTempDirectory "majj-select-" (make-array FileAttribute 0)))]
+      (try
+        (doseq [[rel-path content] (:partial-files selection)
+                :let [target (io/file staged-dir rel-path)]]
+          (io/make-parents target)
+          (spit target content))
+        (run (jj-args/selection-args selection (str staged-dir)))
+        (finally
+          (doseq [f (reverse (file-seq staged-dir))]
+            (io/delete-file f true)))))))

@@ -1,0 +1,34 @@
+name = "[ and ] move between changes, files and chunks, and tab and enter show them"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo && cd repo && echo a > a.txt && jj commit -m 'Add a.txt' && echo b > b.txt"
+
+# The second ] is on b.txt, past the two commit lines.
+[[steps]]
+run = "cd repo && printf ']]\\t' | majj"
+
+[steps.expected]
+stdout-contains = "[ ] A b.txt\n[ ] @@ -0,0 +1,1 @@\n[ ] +b\n"
+
+# Past the working copy in the graph, enter shows the change with jj show.
+[[steps]]
+run = "cd repo && printf ']]]]\\r' | majj"
+
+[steps.expected]
+stdout-contains = ["    Add a.txt\n", "Changes    1 file, 1 insertion(+), 0 deletions(-)\n", "new file   a.txt | 1 +\n"]
+
+# q closes the change view, and ? shows help.
+[[steps]]
+run = "cd repo && printf ']]]]\\rq?' | LINES=40 majj"
+
+[steps.expected]
+stdout-contains = ["Essential commands\n", "  [ ]         move to the previous or next change, file, or chunk\n"]

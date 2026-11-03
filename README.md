@@ -3,7 +3,8 @@
 A [Magit](https://magit.vc/)-style interface for [Jujutsu (jj)](https://github.com/jj-vcs/jj) in VS Code,
 in the spirit of [edamagit](https://github.com/kahole/edamagit).
 
-Early days: for now there is a status view, a change view, and a help view.
+Early days: for now there is a status view, a change view, and a help view,
+in VS Code and in the terminal (see [Terminal](#terminal)).
 
 ## Status view
 
@@ -130,23 +131,52 @@ view catches up when it is shown again.
 Note that refreshing runs `jj status` or `jj show`, which snapshot the working
 copy, just as running jj in a terminal does.
 
+## Terminal
+
+`majj` (built with `just build-cli`, or `nix build .#cli`) opens the same
+status view in the terminal, for the jj workspace of the current directory.
+`majj status` prints it and exits instead.
+
+Its keys are the extension's, except that `[` and `]` move to the previous or
+next change, file, or chunk rather than running `jj prev` and `jj next`. Move up
+and down with the arrow keys, `ctrl+p` and `ctrl+n`, or a page at a time with
+`PgUp` and `PgDn`. Press `?` for the full list. In the `- n` menu, `o`, `A`
+and `B` ask for a revset instead of picking from the graph.
+
+Descriptions and files open in the editor jj would use (`JJ_EDITOR`,
+`ui.editor`, `VISUAL`, `EDITOR`, or nano), which gets the whole terminal until
+it exits. `enter` on a diff line opens its file at that line if `ui.editor`
+uses `$line`, as in `ui.editor = ["vim", "+$line"]`. As with the extension, the
+description comes with the change's diff below a `JJ: ignore-rest` line, and a
+commit message with nothing but `JJ:` lines cancels the commit.
+
+The terminal UI isn't configurable yet: it uses the extension's default
+settings.
+
 ## Development
 
 majj is written in ClojureScript, compiled with [shadow-cljs](https://github.com/thheller/shadow-cljs).
-Code that doesn't need VS Code or Node is in `.cljc` files, whose tests also run on the JVM,
-so that a future Clojure CLI can share it.
+Code that doesn't need VS Code or Node is in `.cljc` files, which the terminal UI
+shares. It's Clojure (`.clj` files), compiled with GraalVM native-image.
 
 Recipes are in the [justfile](justfile) (`just` lists them):
 
 ```sh
 just build             # the extension, into ./result
-just check             # every flake check: unit tests, and VS Code integration tests on Linux
+just build-cli         # the terminal UI's native binary, into ./result-cli
+just check             # every flake check: unit tests, CLI scenarios, and VS Code integration tests on Linux
 just compile           # the extension, into ./out
 just format            # format sources with sand and standard-clj
+just run               # the terminal UI on the JVM, which builds faster
+just test-cli          # the terminal UI's tact scenarios
 just test-unit
 just test-vscode
 just update-deps-lock  # after changing deps.edn
 ```
+
+The CLI scenarios in `test/cli` are [tact](https://github.com/john-shaffer/tact)
+scenarios. Without a terminal, `majj` reads keys from stdin and prints the
+screen at the end, so they drive it with `printf '<keys>' | majj`.
 
 The integration tests run a real VS Code under Xvfb inside the Nix sandbox.
 For interactive development, `nix develop`, then press F5 in VS Code to compile the
