@@ -1,0 +1,34 @@
+name = "In a terminal, majj draws on the alternate screen and gives the terminal to the editor"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EDITOR = "sh ${TACT_WORK_DIR}/edit.sh"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+LINES = "12"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+# The editor notes whether it has the terminal.
+[setup.files."edit.sh"]
+content = '''
+if [ -t 0 ] && [ -t 1 ]; then echo tty > "$HOME/editor-terminal"; fi
+printf 'Described in a terminal\n' > "$1"
+'''
+
+[[steps]]
+run = "jj git init repo && cd repo && echo a > a.txt"
+
+[[steps]]
+run = "cd repo && keys find 'A a.txt' tab d q | in-terminal majj && jj log --no-graph -r @ -T description"
+timeout = 60
+
+[steps.expected]
+# The alternate screen, then its line highlighted, and the shell's screen
+# back at the end.
+stdout-contains = ["\u001b[?1049h", "\u001b[0;7mWorking copy", "+a", "\u001b[?1049l", "Described in a terminal\n"]
+
+[steps.expected.files."editor-terminal"]
+contains = "tty"

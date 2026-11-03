@@ -1,0 +1,20 @@
+# Runs a command on a terminal of its own, with script, and passes stdin on
+# to it once the command has put the terminal in raw mode, as majj does when
+# it starts. Keys sent before then would be cooked: ctrl+s, for one, would
+# stop the terminal's output.
+#
+#   keys q | in-terminal majj
+
+tty_file=$(mktemp)
+trap 'rm -f "$tty_file"' EXIT
+
+raw() {
+  local tty
+  tty=$(cat "$tty_file")
+  [[ -n $tty ]] && stty -F "$tty" -a 2>/dev/null | grep -qw -- -icanon
+}
+
+{
+  until raw; do sleep 0.1; done
+  cat
+} | script -qec "tty > '$tty_file'; exec $(printf '%q ' "$@")" /dev/null

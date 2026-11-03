@@ -181,6 +181,8 @@ scenarios. Without a terminal, `majj` reads keys from stdin and prints the
 screen at the end, so they drive it with [test/bin/keys](test/bin/keys), as in
 `keys find 'M a.txt' tab k | majj`. `find` moves to a line by its text with
 `ctrl+s`, so that a scenario doesn't depend on where things are on the screen.
+[test/bin/in-terminal](test/bin/in-terminal) runs majj on a terminal of its
+own, for what only happens in one.
 
 The integration tests run a real VS Code under Xvfb inside the Nix sandbox.
 For interactive development, `nix develop`, then press F5 in VS Code to compile the

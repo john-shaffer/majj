@@ -125,10 +125,24 @@
             ];
           };
 
-          # The keys helper that the CLI scenarios pipe into majj.
-          keys = pkgs.writeShellApplication {
-            name = "keys";
-            text = builtins.readFile ./test/bin/keys;
+          # The helpers in test/bin that the CLI scenarios run majj with.
+          cliTestHelpers = pkgs.symlinkJoin {
+            name = "majj-cli-test-helpers";
+            paths = [
+              (pkgs.writeShellApplication {
+                name = "in-terminal";
+                runtimeInputs = [
+                  pkgs.coreutils
+                  pkgs.gnugrep
+                  pkgs.util-linux
+                ];
+                text = builtins.readFile ./test/bin/in-terminal;
+              })
+              (pkgs.writeShellApplication {
+                name = "keys";
+                text = builtins.readFile ./test/bin/keys;
+              })
+            ];
           };
 
           extensionJs = cljsRelease "extension-js" [ "editor-helper" "extension" ] [ ];
@@ -198,7 +212,7 @@
                 nativeBuildInputs = [
                   cliJar
                   cliModule.jdk
-                  keys
+                  cliTestHelpers
                   pkgs.jujutsu
                   pkgs.python3
                   pkgs.unzip
@@ -231,7 +245,7 @@
                 {
                   nativeBuildInputs = [
                     cli
-                    keys
+                    cliTestHelpers
                     pkgs.jujutsu
                     tact.packages.${stdenv.hostPlatform.system}.default
                   ];
