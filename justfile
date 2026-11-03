@@ -19,12 +19,17 @@ check: _snapshot
 compile:
     nix develop -c npm run compile
 
-# Format source files with sand
+# Format source files with sand, and Clojure files with standard-clj
 format:
-    sand format $(jj file list | grep -E '\.(json|nix|ts)$|(^|/)justfile$' | grep -vE '(^|/)package-lock\.json$')
+    sand format $(jj file list | grep -E '\.(json|nix|ts)$|(^|/)justfile$' | grep -vE '(^|/)(deps-lock|package-lock)\.json$')
+    standard-clj fix src test
 
 # Run the unit tests
 test-unit: (_check "unit-tests")
+
+# Update deps-lock.json after changing deps.edn
+update-deps-lock:
+    nix develop -c deps-lock
 
 # Run the integration tests in VS Code
 test-vscode: (_check "vscode-tests")

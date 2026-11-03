@@ -1,0 +1,6 @@
+;; Run through the Clojure CLI (`clojure -M:shadow-cljs`), which reads deps.edn.
+{:builds
+ {:unit-tests
+  {:target :node-test
+   :ns-regexp "-test$"
+   :output-to "out/test/unit.js"}}}

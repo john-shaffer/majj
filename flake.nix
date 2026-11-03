@@ -1,11 +1,21 @@
 {
   description = "majj: a Magit-style interface for Jujutsu (jj) in VS Code";
 
-  # Latest stable nixpkgs
-  inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0";
+  inputs = {
+    clj-nix = {
+      inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:jlesquembre/clj-nix";
+    };
+    # Latest stable nixpkgs
+    nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0";
+  };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      clj-nix,
+      nixpkgs,
+    }:
     let
       inherit (nixpkgs) lib;
       forAllSystems =
@@ -26,6 +36,43 @@
         pkgs:
         let
           inherit (pkgs) stdenv;
+          # The overlay's own packages, which pkgs lacks when it's a user's
+          # nixpkgs extended with overlays.default.
+          cljPkgs = pkgs.extend clj-nix.overlays.default;
+
+          # The Maven repository that deps-lock.json pins, for the Clojure CLI.
+          depsCache = cljPkgs.mk-deps-cache { lockfile = ./deps-lock.json; };
+
+          # The ClojureScript builds, compiled by shadow-cljs into $out.
+          cljs = stdenv.mkDerivation {
+            pname = "majj-cljs";
+            inherit (manifest) version;
+            src = lib.fileset.toSource {
+              root = ./.;
+              fileset = lib.fileset.unions [
+                ./deps.edn
+                ./shadow-cljs.edn
+                ./src
+                ./test
+              ];
+            };
+            nativeBuildInputs = [ pkgs.clojure ];
+            buildPhase = ''
+              runHook preBuild
+              export HOME=${depsCache}
+              export JAVA_TOOL_OPTIONS=-Duser.home=${depsCache}
+              export CLJ_CACHE=$TMPDIR/cp-cache
+              export CLJ_CONFIG=${depsCache}/.clojure
+              export GITLIBS=${depsCache}/.gitlibs
+              clojure -M:shadow-cljs release unit-tests
+              runHook postBuild
+            '';
+            installPhase = ''
+              runHook preInstall
+              cp -r out $out
+              runHook postInstall
+            '';
+          };
 
           npmProject =
             args:
@@ -88,6 +135,7 @@
             '';
 
           reports = {
+            cljs-unit-tests = testReport "cljs-unit-tests" [ pkgs.nodejs ] "node ${cljs}/test/unit.js";
             unit-tests = testReport "unit-tests" [ pkgs.nodejs ] "npm run test:unit";
           }
           // lib.optionalAttrs stdenv.hostPlatform.isLinux {
@@ -138,6 +186,8 @@
 
           devShells.default = pkgs.mkShell {
             packages = [
+              cljPkgs.deps-lock
+              pkgs.clojure
               pkgs.jujutsu
               pkgs.just
               pkgs.nodejs
