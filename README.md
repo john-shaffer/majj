@@ -140,7 +140,8 @@ status view in the terminal, for the jj workspace of the current directory.
 Its keys are the extension's, except that `[` and `]` move to the previous or
 next change, file, or chunk rather than running `jj prev` and `jj next`. Move up
 and down with the arrow keys, `ctrl+p` and `ctrl+n`, or a page at a time with
-`PgUp` and `PgDn`. Press `?` for the full list. In the `- n` menu, `o`, `A`
+`PgUp` and `PgDn`. `ctrl+s` asks for some text and moves to the next line
+that contains it. Press `?` for the full list. In the `- n` menu, `o`, `A`
 and `B` ask for a revset instead of picking from the graph.
 
 Descriptions and files open in the editor jj would use (`JJ_EDITOR`,

@@ -1,0 +1,34 @@
+name = "ctrl+s moves to the next line containing the text, wrapping around"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo && cd repo && jj commit -m 'Alpha' && jj commit -m 'Beta'"
+
+# k on a change abandons it. Beta is above Alpha, so searching for it from
+# Alpha wraps around.
+[[steps]]
+run = "cd repo && printf '\\023Alpha\\r\\023Beta\\rk' | majj > /dev/null && jj log --no-graph -r 'all()' -T 'description'"
+
+[steps.expected]
+stdout = "Alpha\n"
+
+# Text that isn't there leaves the cursor where it was.
+[[steps]]
+run = "cd repo && printf '\\023Alpha\\r\\023nowhere\\r' | majj"
+
+[steps.expected]
+stdout-contains = "No line contains nowhere"
+
+[[steps]]
+run = "cd repo && printf '\\023Alpha\\r\\023nowhere\\rk' | majj > /dev/null && jj log --no-graph -r 'all()' -T 'description'"
+
+[steps.expected]
+stdout = ""

@@ -96,7 +96,8 @@
   [["↑ ↓" "move up or down (also ctrl+p, ctrl+n)"]
    ["[ ]" "move to the previous or next change, file, or chunk"]
    ["PgUp PgDn" "move up or down a page (also alt+v, ctrl+v)"]
-   ["Home End" "move to the top or bottom (also alt+<, alt+>)"]])
+   ["Home End" "move to the top or bottom (also alt+<, alt+>)"]
+   ["ctrl+s" "move to the next line containing some text"]])
 
 (defmethod render-view :help [_ view]
   (assoc view :text (ansi/build
@@ -163,6 +164,20 @@
 
 (defn- page-height [app]
   (max 1 (- (first (:size app)) 2)))
+
+(defn- search
+  "Moves to the next line after the cursor that contains `text`, wrapping
+  around to the top."
+  [app text]
+  (let [lines (get-in (top-view app) [:text :lines])
+        n (count lines)
+        line (->> (range 1 (inc n))
+                  (map #(mod (+ (cursor app) %) n))
+                  (filter #(str/includes? (get lines %) text))
+                  first)]
+    (if line
+      (move-to app line)
+      (assoc app :message (str "No line contains " text)))))
 
 (defn- move-to-point [app direction]
   (let [ps (points (top-view app))
@@ -436,6 +451,7 @@
    "alt+v" #(move-by % (- (page-height %)))
    "ctrl+n" #(move-by % 1)
    "ctrl+p" #(move-by % -1)
+   "ctrl+s" #(prompt % "Search: " (fn [app text] (if (str/blank? text) app (search app text))))
    "ctrl+v" #(move-by % (page-height %))
    "ctrl+y" #(run-command % (fn [{:keys [root]}] (jj/run-jj root ["redo"])))
    "ctrl+z" #(run-command % (fn [{:keys [root]}] (jj/run-jj root ["undo"])))
