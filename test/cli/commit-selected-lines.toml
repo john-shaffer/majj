@@ -19,10 +19,8 @@ printf 'Capitalize two\n' > "$1"
 [[steps]]
 run = "jj git init repo && cd repo && printf 'one\\ntwo\\n' > a.txt && jj commit -m 'Add a.txt' && printf 'one\\nTWO\\nthree\\n' > a.txt"
 
-# ] twice moves to a.txt, tab shows its diff, and the arrows move to the
-# -two and +TWO lines to select them.
 [[steps]]
-run = "cd repo && printf ']]\\t\\033[B\\033[B\\033[B \\033[B c' | majj"
+run = "cd repo && keys find 'M a.txt' tab find -two space find +TWO space c | majj"
 
 [steps.expected]
 exit-code = 0

@@ -17,14 +17,14 @@ env = { DEFAULT = "Described by the editor" }
 run = "jj git init repo && cd repo && echo a > a.txt"
 
 [[steps]]
-run = "cd repo && printf 'd' | majj && jj log --no-graph -r @ -T description"
+run = "cd repo && keys d | majj && jj log --no-graph -r @ -T description"
 
 [steps.expected]
 stdout-contains = "Working copy  (@) : "
 stdout-matches = '(?m)^Described by the editor$'
 
 [[steps]]
-run = "cd repo && jj describe -m '' && printf 'c' | MESSAGE='JJ: only a comment' majj && jj log --no-graph -r @ -T 'description ++ \"|\"'"
+run = "cd repo && jj describe -m '' && keys c | MESSAGE='JJ: only a comment' majj && jj log --no-graph -r @ -T 'description ++ \"|\"'"
 
 [steps.expected]
 stdout-contains = ["Commit canceled.\n|"]

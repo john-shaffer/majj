@@ -177,7 +177,9 @@ just update-deps-lock  # after changing deps.edn
 
 The CLI scenarios in `test/cli` are [tact](https://github.com/john-shaffer/tact)
 scenarios. Without a terminal, `majj` reads keys from stdin and prints the
-screen at the end, so they drive it with `printf '<keys>' | majj`.
+screen at the end, so they drive it with [test/bin/keys](test/bin/keys), as in
+`keys find 'M a.txt' tab k | majj`. `find` moves to a line by its text with
+`ctrl+s`, so that a scenario doesn't depend on where things are on the screen.
 
 The integration tests run a real VS Code under Xvfb inside the Nix sandbox.
 For interactive development, `nix develop`, then press F5 in VS Code to compile the

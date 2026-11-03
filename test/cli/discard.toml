@@ -12,15 +12,14 @@ content = ""
 [[steps]]
 run = "jj git init repo && cd repo && printf 'one\\n' > a.txt && jj commit -m 'Add a.txt' && printf 'one\\ntwo\\nthree\\n' > a.txt"
 
-# On the +two line.
 [[steps]]
-run = "cd repo && printf ']]\\t\\033[B\\033[B\\033[Bk' | majj && cat a.txt"
+run = "cd repo && keys find 'M a.txt' tab find +two k | majj && cat a.txt"
 
 [steps.expected]
 stdout-contains = ["     one\n[ ] +three\n", "one\nthree\n"]
 
 [[steps]]
-run = "cd repo && printf '\\032' | majj > /dev/null && cat a.txt"
+run = "cd repo && keys ctrl+z | majj > /dev/null && cat a.txt"
 
 [steps.expected]
 stdout = "one\ntwo\nthree\n"

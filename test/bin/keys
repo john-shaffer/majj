@@ -1,0 +1,50 @@
+# Prints the bytes a terminal sends for keys, for piping into majj. Each
+# argument is a key named as majj names them ("enter", "tab", "ctrl+z",
+# "alt+v", "pagedown", ...), "find TEXT" to search for TEXT with ctrl+s,
+# "type TEXT" for TEXT as is, or else printed as is, as for "k" or "-n".
+#
+#   keys find a.txt tab find +two space c | majj
+#
+# Since majj reads an escape followed at once by more input as alt+, it
+# waits after a lone escape.
+
+key() {
+  case $1 in
+    alt+?) printf '\033%s' "${1#alt+}" ;;
+    backspace) printf '\177' ;;
+    ctrl+?)
+      local c=${1#ctrl+}
+      # shellcheck disable=SC2059
+      printf "\\$(printf '%03o' $(($(printf '%d' "'$c") - 96)))"
+      ;;
+    down) printf '\033[B' ;;
+    end) printf '\033[F' ;;
+    enter) printf '\r' ;;
+    escape) printf '\033' && sleep 0.2 ;;
+    home) printf '\033[H' ;;
+    left) printf '\033[D' ;;
+    pagedown) printf '\033[6~' ;;
+    pageup) printf '\033[5~' ;;
+    right) printf '\033[C' ;;
+    space) printf ' ' ;;
+    tab) printf '\t' ;;
+    up) printf '\033[A' ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+while (($#)); do
+  case $1 in
+    find)
+      key ctrl+s
+      printf '%s\r' "$2"
+      shift
+      ;;
+    type)
+      printf '%s' "$2"
+      shift
+      ;;
+    *) key "$1" ;;
+  esac
+  shift
+done

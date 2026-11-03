@@ -125,6 +125,12 @@
             ];
           };
 
+          # The keys helper that the CLI scenarios pipe into majj.
+          keys = pkgs.writeShellApplication {
+            name = "keys";
+            text = builtins.readFile ./test/bin/keys;
+          };
+
           extensionJs = cljsRelease "extension-js" [ "editor-helper" "extension" ] [ ];
 
           testJs =
@@ -189,6 +195,7 @@
                 {
                   nativeBuildInputs = [
                     cli
+                    keys
                     pkgs.jujutsu
                     tact.packages.${stdenv.hostPlatform.system}.default
                   ];

@@ -15,20 +15,20 @@ run = "jj git init repo && cd repo && jj commit -m 'Alpha' && jj commit -m 'Beta
 # k on a change abandons it. Beta is above Alpha, so searching for it from
 # Alpha wraps around.
 [[steps]]
-run = "cd repo && printf '\\023Alpha\\r\\023Beta\\rk' | majj > /dev/null && jj log --no-graph -r 'all()' -T 'description'"
+run = "cd repo && keys find Alpha find Beta k | majj > /dev/null && jj log --no-graph -r 'all()' -T 'description'"
 
 [steps.expected]
 stdout = "Alpha\n"
 
 # Text that isn't there leaves the cursor where it was.
 [[steps]]
-run = "cd repo && printf '\\023Alpha\\r\\023nowhere\\r' | majj"
+run = "cd repo && keys find Alpha find nowhere | majj"
 
 [steps.expected]
 stdout-contains = "No line contains nowhere"
 
 [[steps]]
-run = "cd repo && printf '\\023Alpha\\r\\023nowhere\\rk' | majj > /dev/null && jj log --no-graph -r 'all()' -T 'description'"
+run = "cd repo && keys find Alpha find nowhere k | majj > /dev/null && jj log --no-graph -r 'all()' -T 'description'"
 
 [steps.expected]
 stdout = ""
