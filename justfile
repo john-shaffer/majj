@@ -6,6 +6,10 @@ default:
 build: _snapshot
     nix build .#majj
 
+# Build the CLI's native binary into ./result-cli
+build-cli: _snapshot
+    nix build .#cli -o result-cli
+
 # Run every flake check, printing the test log of any that fail
 check: _snapshot
     #!/usr/bin/env bash
@@ -23,6 +27,15 @@ compile:
 format:
     sand format $(jj file list | grep -E '\.(json|nix)$|(^|/)justfile$' | grep -vE '(^|/)(deps-lock|package-lock)\.json$')
     standard-clj fix src test
+
+# Run majj in the terminal on the JVM, which builds faster than build-cli
+run *args: _snapshot
+    #!/usr/bin/env bash
+    set -euo pipefail
+    "$(nix build --no-link --print-out-paths .#cli-jar)/bin/majj" {{ args }}
+
+# Run the CLI's tact scenarios against its native binary
+test-cli: (_check "cli-scenarios")
 
 # Run the unit tests
 test-unit: (_check "unit-tests")

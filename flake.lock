@@ -81,7 +81,57 @@
     "root": {
       "inputs": {
         "clj-nix": "clj-nix",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "tact": "tact"
+      }
+    },
+    "sand": {
+      "inputs": {
+        "clj-nix": [
+          "tact",
+          "clj-nix"
+        ],
+        "nixpkgs": [
+          "tact",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792446819,
+        "narHash": "sha256-XJ1NmPxyHNfhTXRJWzHNDNML47eYL5cQbd/w3pwKq88=",
+        "owner": "john-shaffer",
+        "repo": "sand",
+        "rev": "7b82e73add253f3a082536356879e31063645c95",
+        "type": "github"
+      },
+      "original": {
+        "owner": "john-shaffer",
+        "repo": "sand",
+        "type": "github"
+      }
+    },
+    "tact": {
+      "inputs": {
+        "clj-nix": [
+          "clj-nix"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "sand": "sand"
+      },
+      "locked": {
+        "lastModified": 1792548879,
+        "narHash": "sha256-Yx/kOeoJcAqJN8sc40kM1lVeVGeS5yGt7UamVjkyQ9E=",
+        "owner": "john-shaffer",
+        "repo": "tact",
+        "rev": "505ffb1a9fb352a237fec7ed026c12fd7cfa187d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "john-shaffer",
+        "repo": "tact",
+        "type": "github"
       }
     }
   },

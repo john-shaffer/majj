@@ -1,0 +1,29 @@
+name = "majj status prints the status view"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_TIMESTAMP = "2026-01-02T03:04:05+00:00"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo && cd repo && echo a > a.txt && jj commit -m 'Add a.txt' && echo b > b.txt"
+
+[[steps]]
+run = "cd repo && majj status"
+
+[steps.expected]
+exit-code = 0
+stdout-contains = ["Working copy changes:\n[ ] A b.txt\n", "Changes:\n@  ", "│  Add a.txt\n"]
+stdout-not-contains = "\u001b"
+
+[[steps]]
+run = "majj status"
+
+[steps.expected]
+exit-code = 1
+stderr-contains = "There is no jj repo"

@@ -8,6 +8,11 @@
     };
     # Latest stable nixpkgs
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0";
+    tact = {
+      inputs.clj-nix.follows = "clj-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:john-shaffer/tact";
+    };
   };
 
   outputs =
@@ -15,6 +20,7 @@
       self,
       clj-nix,
       nixpkgs,
+      tact,
     }:
     let
       inherit (nixpkgs) lib;
@@ -92,6 +98,33 @@
               '';
             };
 
+          # The terminal UI, compiled with GraalVM native-image.
+          cliModule = {
+            jdk = pkgs.graalvmPackages.graalvm-ce;
+            lockfile = ./deps-lock.json;
+            main-ns = "majj.cli";
+            name = "majj";
+            projectSrc = lib.fileset.toSource {
+              root = ./.;
+              fileset = lib.fileset.unions [
+                ./deps.edn
+                ./src
+              ];
+            };
+            inherit (manifest) version;
+          };
+          cliJar = clj-nix.lib.mkCljApp {
+            inherit pkgs;
+            modules = [ cliModule ];
+          };
+          cli = clj-nix.lib.mkCljApp {
+            inherit pkgs;
+            modules = [
+              cliModule
+              { nativeImage.enable = true; }
+            ];
+          };
+
           extensionJs = cljsRelease "extension-js" [ "editor-helper" "extension" ] [ ];
 
           testJs =
@@ -150,6 +183,22 @@
             '';
 
           reports = {
+            # The CLI's tact scenarios, run against the native binary.
+            cli-scenarios =
+              pkgs.runCommand "majj-cli-scenarios-report"
+                {
+                  nativeBuildInputs = [
+                    cli
+                    pkgs.jujutsu
+                    tact.packages.${stdenv.hostPlatform.system}.default
+                  ];
+                }
+                ''
+                  mkdir $out
+                  set +e
+                  tact --jobs "''${NIX_BUILD_CORES:-1}" ${./test/cli} > $out/log 2>&1
+                  echo $? > $out/status
+                '';
             # The .cljc tests on the JVM, for code shared with a future
             # Clojure CLI.
             jvm-unit-tests = testReport "jvm-unit-tests" [ pkgs.clojure ] ''
@@ -177,6 +226,9 @@
         in
         {
           packages = {
+            inherit cli;
+            # The CLI on the JVM, which builds much faster than cli.
+            cli-jar = cliJar;
             # An unpacked VS Code extension, usable with vscode-with-extensions
             # or home-manager's programs.vscode.extensions.
             default = self.packages.${stdenv.hostPlatform.system}.majj;
