@@ -1,0 +1,30 @@
+name = "enter opens the file at point in the editor, at the line at point"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+LINES = "60"
+
+# The editor records the file and line it was asked to open.
+[setup.files."jj-config.toml"]
+content = '''
+ui.editor = ["sh", "-c", 'echo "$(basename "$1"):$0" >> "$HOME/visits"', "$line", "$path"]
+'''
+
+[[steps]]
+run = "jj git init repo && cd repo && seq 12 > a.txt && echo x > b.txt && jj commit -m 'Alpha' && seq 12 | sed 's/^2$/TWO/; s/^11$/ELEVEN/' > a.txt && rm b.txt"
+
+[[steps]]
+run = "cd repo && keys find 'M a.txt' enter tab find +TWO enter find +ELEVEN enter find ' 12' enter | majj > /dev/null && cat ../visits"
+
+[steps.expected]
+stdout = "a.txt:1\na.txt:2\na.txt:11\na.txt:12\n"
+
+# In the change view, a deleted file can't be opened.
+[[steps]]
+run = "cd repo && keys find Alpha enter find '+3' enter find b.txt enter | majj && cat ../visits"
+
+[steps.expected]
+stdout-contains = ["b.txt isn't in the working copy", "a.txt:12\na.txt:3\n"]

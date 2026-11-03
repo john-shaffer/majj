@@ -1,0 +1,46 @@
+name = "b sets a bookmark and r rebases, asking for a name or revset first"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo && cd repo && jj commit -m 'Alpha' && jj commit -m 'Beta' && jj new -m 'Gamma' 'root()'"
+
+[[steps]]
+run = "cd repo && keys find Beta b | majj"
+
+[steps.expected]
+stdout-matches = '(?m)^Set bookmark on \w+:'
+
+# backspace takes back a typo.
+[[steps]]
+run = "cd repo && keys find Beta b type mainx backspace enter | majj > /dev/null && jj log --no-graph -r main -T description"
+
+[steps.expected]
+stdout = "Beta\n"
+
+# ctrl+g cancels a prompt, as does submitting it empty.
+[[steps]]
+run = "cd repo && keys find Beta b type other ctrl+g b enter | majj > /dev/null && jj bookmark list"
+
+[steps.expected]
+stdout-not-contains = "other"
+
+[[steps]]
+run = "cd repo && keys find Gamma r type main space enter | majj > /dev/null && jj log --no-graph -r @- -T description"
+
+[steps.expected]
+stdout = "Beta\n"
+
+# Flags pass through to jj rebase, with the change at point as the source.
+[[steps]]
+run = "cd repo && keys find Beta r type '-r -d root()' enter | majj > /dev/null && jj log --no-graph -r 'children(root())' -T 'description ++ \"|\"'"
+
+[steps.expected]
+stdout-contains = ["Alpha\n|", "Beta\n|"]

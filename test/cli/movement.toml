@@ -1,0 +1,36 @@
+name = "The movement keys move the cursor"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+LINES = "8"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo && cd repo && jj commit -m 'Alpha' && jj commit -m 'Beta' && jj commit -m 'Gamma'"
+
+# e edits the change at point. The line above the root at the bottom is the
+# oldest change's.
+[[steps]]
+run = "cd repo && keys end up e | majj > /dev/null && jj log --no-graph -r @ -T description"
+
+[steps.expected]
+stdout = "Alpha\n"
+
+# Paging down and back up, or to the top and back to the bottom, returns to
+# the same line.
+[[steps]]
+run = "cd repo && keys alt+'>' ctrl+p pageup pagedown alt+v ctrl+v alt+'<' home ctrl+n ctrl+p alt+'>' up e | majj > /dev/null && jj log --no-graph -r @ -T description"
+
+[steps.expected]
+stdout = "Alpha\n"
+
+[[steps]]
+run = "cd repo && keys find Gamma down down up e | majj > /dev/null && jj log --no-graph -r @ -T description"
+
+[steps.expected]
+stdout = "Beta\n"

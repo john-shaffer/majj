@@ -1,0 +1,46 @@
+name = "Failing jj commands, unknown keys and bad arguments are reported"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo"
+
+# The root change can't be edited.
+[[steps]]
+run = "cd repo && keys find 'root()' e | majj"
+
+[steps.expected]
+stdout-matches = '(?m)^majj: .*root'
+
+[[steps]]
+run = "cd repo && keys - x | majj"
+
+[steps.expected]
+stdout-contains = "- x is undefined"
+
+# Outside a repo, the view says so, and g retries.
+[[steps]]
+run = "keys g | majj"
+
+[steps.expected]
+stdout-contains = "There is no jj repo"
+
+[[steps]]
+run = "majj --help"
+
+[steps.expected]
+stdout-contains = "Usage: majj [status]"
+
+[[steps]]
+run = "majj frobnicate"
+
+[steps.expected]
+exit-code = 2
+stderr-contains = "Usage: majj [status]"

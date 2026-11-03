@@ -23,3 +23,24 @@ run = "cd repo && keys - n m type Second enter e n | majj > /dev/null && jj log 
 
 [steps.expected]
 stdout = "Second\nFirst\n"
+
+# A or B leave out the default parent, and o replaces it.
+[[steps]]
+run = "cd repo && keys - n A type @ enter B type 'root()+' enter | majj"
+
+[steps.expected]
+stdout-contains = [" A  insert after   @\n", " B  insert before  root()+\n"]
+stdout-matches = '(?m)^ o  parents        \w+ \(unused with -A or -B\)$'
+
+[[steps]]
+run = "cd repo && keys - n o type 'root()' enter m type Third enter n | majj > /dev/null && jj log --no-graph -r 'root()+' -T 'description ++ \"|\"'"
+
+[steps.expected]
+stdout-contains = "Third\n|"
+
+[[steps]]
+run = "cd repo && keys - n q | majj"
+
+[steps.expected]
+stdout-contains = "Third"
+stdout-not-contains = "jj new"

@@ -28,3 +28,10 @@ run = "cd repo && jj describe -m '' && keys c | MESSAGE='JJ: only a comment' maj
 
 [steps.expected]
 stdout-contains = ["Commit canceled.\n|"]
+
+# A command given as a string is split like a shell would, quotes and all.
+[[steps]]
+run = '''cd repo && keys d | JJ_EDITOR="sh -c 'printf \"%s\\n\" \"Quoted \\\"words\\\"\" > \"\$1\"' editor" majj > /dev/null && jj log --no-graph -r @ -T description'''
+
+[steps.expected]
+stdout = "Quoted \"words\"\n"

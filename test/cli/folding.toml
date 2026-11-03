@@ -1,0 +1,68 @@
+name = "tab folds files, chunks and elided revisions, in the status and change views"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+LINES = "60"
+
+# A log revset that leaves revisions out, for the graph to elide.
+[setup.files."jj-config.toml"]
+content = '''
+[revsets]
+log = "@ | main"
+'''
+
+[[steps]]
+run = "jj git init repo && cd repo && seq 12 > a.txt && echo x > b.txt && jj commit -m 'Alpha' && jj commit -m 'Beta' && jj commit -m 'Gamma' && jj commit -m 'Delta' && jj bookmark set main -r @- && jj new 'description(substring:Alpha)' && seq 12 | sed 's/^2$/TWO/; s/^11$/ELEVEN/' > a.txt"
+
+[[steps]]
+run = "cd repo && keys find 'M a.txt' tab find '@@ -1,' tab | majj"
+
+[steps.expected]
+stdout-contains = "+ELEVEN"
+stdout-not-contains = "+TWO"
+
+# Folding from inside a chunk moves to its header, so tab again unfolds it.
+[[steps]]
+run = "cd repo && keys find 'M a.txt' tab find '+TWO' tab tab | majj"
+
+[steps.expected]
+stdout-contains = ["+TWO", "+ELEVEN"]
+
+[[steps]]
+run = "cd repo && keys find 'M a.txt' tab tab | majj"
+
+[steps.expected]
+stdout-contains = "M a.txt"
+stdout-not-contains = ["@@", "+TWO"]
+
+[[steps]]
+run = "cd repo && keys find elided tab | majj"
+
+[steps.expected]
+stdout-contains = ["Beta", "Gamma"]
+stdout-not-contains = "elided"
+
+[[steps]]
+run = "cd repo && keys find elided tab find Beta tab | majj"
+
+[steps.expected]
+stdout-contains = "elided"
+stdout-not-contains = "Beta"
+
+# The change view shows each file's diff, which tab folds, as it does the
+# diff's chunks.
+[[steps]]
+run = "cd repo && keys find Alpha enter | majj"
+
+[steps.expected]
+stdout-contains = ["+12\n", "+x\n"]
+
+[[steps]]
+run = "cd repo && keys find Alpha enter find a.txt tab find '@@ -0,0 +1,1 ' tab | majj"
+
+[steps.expected]
+stdout-contains = ["a.txt", "b.txt"]
+stdout-not-contains = ["+12\n", "+x\n"]

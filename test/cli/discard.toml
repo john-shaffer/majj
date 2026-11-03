@@ -23,3 +23,16 @@ run = "cd repo && keys ctrl+z | majj > /dev/null && cat a.txt"
 
 [steps.expected]
 stdout = "one\ntwo\nthree\n"
+
+[[steps]]
+run = "cd repo && keys ctrl+y | majj > /dev/null && cat a.txt"
+
+[steps.expected]
+stdout = "one\nthree\n"
+
+# On a file, k discards all of its changes.
+[[steps]]
+run = "cd repo && keys find 'M a.txt' k | majj > /dev/null && cat a.txt"
+
+[steps.expected]
+stdout = "one\n"

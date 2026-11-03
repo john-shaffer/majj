@@ -1,0 +1,36 @@
+name = "S squashes and s splits the selected lines"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo && cd repo && printf 'one\\n' > a.txt && jj commit -m 'Alpha' && jj commit -m 'Beta' && printf 'one\\ntwo\\nthree\\n' > a.txt && echo b > b.txt"
+
+# With +two selected, S on Alpha squashes just that line into it.
+[[steps]]
+run = "cd repo && keys find 'M a.txt' tab find +two space find Alpha S | majj > /dev/null && jj file show -r 'description(substring:Alpha)' a.txt && jj diff --summary"
+
+[steps.expected]
+stdout = "one\ntwo\nM a.txt\nA b.txt\n"
+
+# s with the b.txt file selected splits it into its own change, below the
+# rest.
+[[steps]]
+run = "cd repo && keys find 'A b.txt' space s | majj > /dev/null && jj diff --summary -r @- && jj diff --summary"
+
+[steps.expected]
+stdout = "A b.txt\nM a.txt\n"
+
+# Without a selection, s does nothing, and S on the working copy squashes all
+# of it into its parent.
+[[steps]]
+run = "cd repo && keys s S | majj > /dev/null && jj diff --summary && jj diff --summary -r @-"
+
+[steps.expected]
+stdout = "M a.txt\nA b.txt\n"

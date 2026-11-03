@@ -1,0 +1,44 @@
+name = "e, n, d and a act on the change at point"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EDITOR = "sh ${TACT_WORK_DIR}/edit.sh"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[setup.files."edit.sh"]
+content = '''
+printf 'Renamed\n' > "$1"
+'''
+
+[[steps]]
+run = "jj git init repo && cd repo && echo a > a.txt && jj commit -m 'Alpha' && echo b > b.txt && jj commit -m 'Beta'"
+
+[[steps]]
+run = "cd repo && keys find Alpha e | majj > /dev/null && jj log --no-graph -r @ -T description"
+
+[steps.expected]
+stdout = "Alpha\n"
+
+[[steps]]
+run = "cd repo && keys find Beta n | majj > /dev/null && jj log --no-graph -r @- -T description"
+
+[steps.expected]
+stdout = "Beta\n"
+
+[[steps]]
+run = "cd repo && keys find Alpha d | majj > /dev/null && jj log --no-graph -r 'root()+' -T description"
+
+[steps.expected]
+stdout = "Renamed\n"
+
+# a absorbs the working copy's change to a.txt into the change that added it.
+[[steps]]
+run = "cd repo && echo A > a.txt && keys a | majj > /dev/null && jj diff --summary && jj file show -r 'root()+' a.txt"
+
+[steps.expected]
+stdout = "A\n"
