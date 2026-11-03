@@ -69,7 +69,7 @@
             buildPhase = ''
               runHook preBuild
               ${cljEnv}
-              clojure -M:shadow-cljs release unit-tests
+              clojure -M:shadow-cljs release integration-runner integration-suite unit-tests
               runHook postBuild
             '';
             installPhase = ''
@@ -106,6 +106,10 @@
           # Compiled sources, tests included, with node_modules.
           build = npmProject {
             pname = "majj-build";
+            postBuild = ''
+              mkdir -p out/test
+              cp -r ${cljs}/test/integration out/test/
+            '';
             installPhase = ''
               cp -r . $out
             '';

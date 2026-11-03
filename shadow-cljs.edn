@@ -1,6 +1,24 @@
 ;; Run through the Clojure CLI (`clojure -M:shadow-cljs`), which reads deps.edn.
+;;
+;; Builds use :simple optimizations: :advanced renames properties that it
+;; can't tell are JS, which in code that's mostly interop with VS Code risks
+;; bugs that only show at runtime, for a size that doesn't matter here.
 {:builds
- {:unit-tests
-  {:target :node-test
+ {;; Runs the integration tests in VS Code's extension host.
+  :integration-runner
+  {:compiler-options {:infer-externs false :optimizations :simple}
+   :main majj.integration.run-tests/main
+   :output-to "out/test/integration/runTest.js"
+   :target :node-script}
+
+  :integration-suite
+  {:compiler-options {:infer-externs false :optimizations :simple}
+   :exports {:run majj.integration.suite/run}
+   :output-to "out/test/integration/suite.js"
+   :target :node-library}
+
+  :unit-tests
+  {:compiler-options {:infer-externs false :optimizations :simple}
    :ns-regexp "-test$"
-   :output-to "out/test/unit.js"}}}
+   :output-to "out/test/unit.js"
+   :target :node-test}}}
