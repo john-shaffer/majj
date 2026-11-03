@@ -11,7 +11,8 @@
   of :line, :start, :end, and :style. It's built up with a builder, a map of
   the same keys whose last line is the one text is appended to."
   (:require
-   [clojure.string :as str]))
+   [clojure.string :as str]
+   [majj.util :as util]))
 
 ;; CSI sequences (SGR when the final byte is "m"), OSC sequences (e.g.
 ;; hyperlinks) and other two-byte escapes.
@@ -41,16 +42,12 @@
     :else (let [gray (+ 8 (* 10 (- n 232)))]
             {:kind :rgb :r gray :g gray :b gray})))
 
-(defn- parse-int [s]
-  #?(:clj (Long/parseLong s)
-     :cljs (js/parseInt s 10)))
-
 (defn apply-sgr
   "`style` with the SGR parameters `params` (e.g. \"1;38;5;3\") applied."
   [style params]
   (let [codes (if (= "" params)
                 [0]
-                (mapv #(if (= "" %) 0 (parse-int %))
+                (mapv #(if (= "" %) 0 (util/parse-int %))
                       (str/split params #"[;:]" -1)))
         n (count codes)]
     (loop [style style

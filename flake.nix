@@ -43,6 +43,15 @@
           # The Maven repository that deps-lock.json pins, for the Clojure CLI.
           depsCache = cljPkgs.mk-deps-cache { lockfile = ./deps-lock.json; };
 
+          # Points the Clojure CLI at depsCache.
+          cljEnv = ''
+            export HOME=${depsCache}
+            export JAVA_TOOL_OPTIONS=-Duser.home=${depsCache}
+            export CLJ_CACHE=$TMPDIR/cp-cache
+            export CLJ_CONFIG=${depsCache}/.clojure
+            export GITLIBS=${depsCache}/.gitlibs
+          '';
+
           # The ClojureScript builds, compiled by shadow-cljs into $out.
           cljs = stdenv.mkDerivation {
             pname = "majj-cljs";
@@ -59,11 +68,7 @@
             nativeBuildInputs = [ pkgs.clojure ];
             buildPhase = ''
               runHook preBuild
-              export HOME=${depsCache}
-              export JAVA_TOOL_OPTIONS=-Duser.home=${depsCache}
-              export CLJ_CACHE=$TMPDIR/cp-cache
-              export CLJ_CONFIG=${depsCache}/.clojure
-              export GITLIBS=${depsCache}/.gitlibs
+              ${cljEnv}
               clojure -M:shadow-cljs release unit-tests
               runHook postBuild
             '';
@@ -136,6 +141,13 @@
 
           reports = {
             cljs-unit-tests = testReport "cljs-unit-tests" [ pkgs.nodejs ] "node ${cljs}/test/unit.js";
+            # The .cljc tests on the JVM, for code shared with a future
+            # Clojure CLI.
+            jvm-unit-tests = testReport "jvm-unit-tests" [ pkgs.clojure ] ''
+              ${cljEnv}
+              cp -r ${cljs.src}/{deps.edn,src,test} .
+              clojure -M:jvm-test
+            '';
             unit-tests = testReport "unit-tests" [ pkgs.nodejs ] "npm run test:unit";
           }
           // lib.optionalAttrs stdenv.hostPlatform.isLinux {

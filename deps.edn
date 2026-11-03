@@ -2,7 +2,10 @@
  :deps
  {funcool/promesa {:mvn/version "12.0.1"}}
  :aliases
- {:shadow-cljs
+ {:jvm-test
+  {:extra-paths ["test"]
+   :main-opts ["-m" "majj.test-runner"]}
+  :shadow-cljs
   {:extra-deps {thheller/shadow-cljs {:mvn/version "3.5.11"}}
    :extra-paths ["test"]
    :main-opts ["-m" "shadow.cljs.devtools.cli"]}}}
