@@ -188,6 +188,42 @@
               touch $out
             '';
 
+          # JaCoCo's line coverage of the Clojure code by the CLI scenarios,
+          # which run majj on the JVM for it. It isn't a check: it's for
+          # finding what the scenarios miss. JAVA_TOOL_OPTIONS reaches the
+          # JVMs that majj starts itself, as jj's editor.
+          cliCoverage =
+            pkgs.runCommand "majj-cli-coverage"
+              {
+                nativeBuildInputs = [
+                  cliJar
+                  cliModule.jdk
+                  keys
+                  pkgs.jujutsu
+                  pkgs.python3
+                  pkgs.unzip
+                  tact.packages.${stdenv.hostPlatform.system}.default
+                ];
+              }
+              ''
+                jacoco=${pkgs.jacoco}/share/java
+                # Without a locale in the sandbox, System.out would be ASCII.
+                export JAVA_TOOL_OPTIONS="-Dstdout.encoding=UTF-8 -javaagent:$jacoco/jacocoagent.jar=destfile=$TMPDIR/jacoco.exec,includes=majj.*"
+                set +e
+                tact --jobs "''${NIX_BUILD_CORES:-1}" ${./test/cli} > tact.log 2>&1
+                tact_status=$?
+                set -e
+                unset JAVA_TOOL_OPTIONS
+                unzip -q "$(cat ${cliJar}/nix-support/jar-path)" 'majj/*' -d classes
+                mkdir -p $out
+                cp tact.log $out/tact.log
+                echo $tact_status > $out/tact-status
+                java -jar $jacoco/jacococli.jar report $TMPDIR/jacoco.exec \
+                  --classfiles classes --sourcefiles ${./src} \
+                  --csv $out/coverage.csv --html $out/html --xml $out/coverage.xml
+                python3 -I ${./test/coverage-summary.py} $out/coverage.xml > $out/summary.txt
+              '';
+
           reports = {
             # The CLI's tact scenarios, run against the native binary.
             cli-scenarios =
@@ -234,6 +270,7 @@
         {
           packages = {
             inherit cli;
+            cli-coverage = cliCoverage;
             # The CLI on the JVM, which builds much faster than cli.
             cli-jar = cliJar;
             # An unpacked VS Code extension, usable with vscode-with-extensions

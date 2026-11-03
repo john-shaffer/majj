@@ -23,6 +23,12 @@ check: _snapshot
 compile:
     nix develop -c npm run compile
 
+# Measure the CLI scenarios' line coverage into ./result-coverage, and print it
+coverage-cli: _snapshot
+    nix build .#cli-coverage -o result-coverage
+    @cat result-coverage/summary.txt
+    @echo "Details: result-coverage/html/index.html"
+
 # Format source files with sand, and Clojure files with standard-clj
 format:
     sand format $(jj file list | grep -E '\.(json|nix)$|(^|/)justfile$' | grep -vE '(^|/)(deps-lock|package-lock)\.json$')

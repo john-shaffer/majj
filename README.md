@@ -165,6 +165,7 @@ Recipes are in the [justfile](justfile) (`just` lists them):
 ```sh
 just build             # the extension, into ./result
 just build-cli         # the terminal UI's native binary, into ./result-cli
+just coverage-cli      # the CLI scenarios' line coverage, into ./result-coverage
 just check             # every flake check: unit tests, CLI scenarios, and VS Code integration tests on Linux
 just compile           # the extension, into ./out
 just format            # format sources with sand and standard-clj
