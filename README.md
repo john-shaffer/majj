@@ -132,19 +132,25 @@ copy, just as running jj in a terminal does.
 
 ## Development
 
+majj is written in ClojureScript, compiled with [shadow-cljs](https://github.com/thheller/shadow-cljs).
+Code that doesn't need VS Code or Node is in `.cljc` files, whose tests also run on the JVM,
+so that a future Clojure CLI can share it.
+
 Recipes are in the [justfile](justfile) (`just` lists them):
 
 ```sh
-just build        # the extension, into ./result
-just check        # every flake check: unit tests, and VS Code integration tests on Linux
-just format       # format sources with sand
+just build             # the extension, into ./result
+just check             # every flake check: unit tests, and VS Code integration tests on Linux
+just compile           # the extension, into ./out
+just format            # format sources with sand and standard-clj
 just test-unit
 just test-vscode
+just update-deps-lock  # after changing deps.edn
 ```
 
 The integration tests run a real VS Code under Xvfb inside the Nix sandbox.
-For interactive development, `nix develop`, then `npm install` and press F5 in
-VS Code to launch an Extension Development Host.
+For interactive development, `nix develop`, then press F5 in VS Code to compile the
+extension and launch an Extension Development Host.
 
 `just build` produces the extension under `result/share/vscode/extensions/jdsha.majj`,
 usable with `vscode-with-extensions` or home-manager's `programs.vscode`.

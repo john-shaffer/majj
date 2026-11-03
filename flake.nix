@@ -52,76 +52,82 @@
             export GITLIBS=${depsCache}/.gitlibs
           '';
 
-          # The ClojureScript builds, compiled by shadow-cljs into $out.
-          cljs = stdenv.mkDerivation {
-            pname = "majj-cljs";
+          # The extension's files, besides its compiled code.
+          extensionFiles = [
+            ./LICENSE
+            ./README.md
+            ./languages
+            ./package.json
+            ./syntaxes
+          ];
+
+          # The shadow-cljs `builds`, compiled from src and `paths` into $out.
+          cljsRelease =
+            name: builds: paths:
+            stdenv.mkDerivation {
+              pname = "majj-${name}";
+              inherit (manifest) version;
+              src = lib.fileset.toSource {
+                root = ./.;
+                fileset = lib.fileset.unions (
+                  [
+                    ./deps.edn
+                    ./shadow-cljs.edn
+                    ./src
+                  ]
+                  ++ paths
+                );
+              };
+              nativeBuildInputs = [ pkgs.clojure ];
+              buildPhase = ''
+                runHook preBuild
+                ${cljEnv}
+                clojure -M:shadow-cljs release ${lib.escapeShellArgs builds}
+                runHook postBuild
+              '';
+              installPhase = ''
+                runHook preInstall
+                cp -r out $out
+                runHook postInstall
+              '';
+            };
+
+          extensionJs = cljsRelease "extension-js" [ "editor-helper" "extension" ] [ ];
+
+          testJs =
+            cljsRelease "test-js"
+              [
+                "editor-helper"
+                "extension"
+                "integration-runner"
+                "integration-suite"
+                "unit-tests"
+              ]
+              [ ./test ];
+
+          # The extension and its tests, with the npm packages they use.
+          testTree = pkgs.buildNpmPackage {
+            pname = "majj-test-tree";
             inherit (manifest) version;
             src = lib.fileset.toSource {
               root = ./.;
-              fileset = lib.fileset.unions [
-                ./deps.edn
-                ./shadow-cljs.edn
-                ./src
-                ./test
-              ];
+              fileset = lib.fileset.unions (extensionFiles ++ [ ./package-lock.json ]);
             };
-            nativeBuildInputs = [ pkgs.clojure ];
-            buildPhase = ''
-              runHook preBuild
-              ${cljEnv}
-              clojure -M:shadow-cljs release integration-runner integration-suite unit-tests
-              runHook postBuild
-            '';
-            installPhase = ''
-              runHook preInstall
-              cp -r out $out
-              runHook postInstall
-            '';
-          };
-
-          npmProject =
-            args:
-            pkgs.buildNpmPackage (
-              {
-                inherit (manifest) version;
-                src = lib.fileset.toSource {
-                  root = ./.;
-                  fileset = lib.fileset.unions [
-                    ./LICENSE
-                    ./README.md
-                    ./languages
-                    ./package-lock.json
-                    ./package.json
-                    ./src
-                    ./syntaxes
-                    ./tsconfig.json
-                  ];
-                };
-                npmDepsHash = "sha256-MNt4i11JxjOanff66Qizov1IvZh7YMiFOKmnGMKnTc0=";
-                npmBuildScript = "compile";
-              }
-              // args
-            );
-
-          # Compiled sources, tests included, with node_modules.
-          build = npmProject {
-            pname = "majj-build";
-            postBuild = ''
-              mkdir -p out/test
-              cp -r ${cljs}/test/integration out/test/
-            '';
+            npmDepsHash = "sha256-6iJzA7vIaGJSUCBHtvwkNGOnys8NkwMIr9ZJhSrmiDM=";
+            dontNpmBuild = true;
             installPhase = ''
               cp -r . $out
+              cp -r ${testJs} $out/out
             '';
           };
 
-          # Runs a test command against the build. It succeeds even when the
-          # tests fail, so that Nix caches the result, and records the log and
-          # exit status for the matching check to judge.
+          # Runs a test command in testTree. It succeeds even when the tests
+          # fail, so that Nix caches the result, and records the log and exit
+          # status for the matching check to judge.
           testReport =
             name: nativeBuildInputs: command:
             pkgs.runCommand "majj-${name}-report" { inherit nativeBuildInputs; } ''
-              cp -r ${build} majj
+              cp -r ${testTree} majj
               chmod -R u+w majj
               cd majj
               export HOME=$TMPDIR
@@ -144,15 +150,14 @@
             '';
 
           reports = {
-            cljs-unit-tests = testReport "cljs-unit-tests" [ pkgs.nodejs ] "node ${cljs}/test/unit.js";
             # The .cljc tests on the JVM, for code shared with a future
             # Clojure CLI.
             jvm-unit-tests = testReport "jvm-unit-tests" [ pkgs.clojure ] ''
               ${cljEnv}
-              cp -r ${cljs.src}/{deps.edn,src,test} .
+              cp -r ${testJs.src}/{deps.edn,src,test} .
               clojure -M:jvm-test
             '';
-            unit-tests = testReport "unit-tests" [ pkgs.nodejs ] "npm run test:unit";
+            unit-tests = testReport "unit-tests" [ pkgs.nodejs ] "node out/test/unit.js";
           }
           // lib.optionalAttrs stdenv.hostPlatform.isLinux {
             vscode-tests =
@@ -175,14 +180,20 @@
             # An unpacked VS Code extension, usable with vscode-with-extensions
             # or home-manager's programs.vscode.extensions.
             default = self.packages.${stdenv.hostPlatform.system}.majj;
-            majj = npmProject rec {
+            majj = stdenv.mkDerivation rec {
               pname = "vscode-extension-${manifest.publisher}-${manifest.name}";
+              inherit (manifest) version;
+              src = lib.fileset.toSource {
+                root = ./.;
+                fileset = lib.fileset.unions extensionFiles;
+              };
+              dontBuild = true;
               installPhase = ''
                 runHook preInstall
                 dir=$out/share/vscode/extensions/${passthru.vscodeExtUniqueId}
-                mkdir -p $dir
-                cp -r LICENSE README.md languages out package.json syntaxes $dir/
-                rm -rf $dir/out/test
+                mkdir -p $dir/out
+                cp -r LICENSE README.md languages package.json syntaxes $dir/
+                cp ${extensionJs}/{editorHelper,extension}.js $dir/out/
                 runHook postInstall
               '';
               passthru = {

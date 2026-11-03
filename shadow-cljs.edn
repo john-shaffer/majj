@@ -2,9 +2,25 @@
 ;;
 ;; Builds use :simple optimizations: :advanced renames properties that it
 ;; can't tell are JS, which in code that's mostly interop with VS Code risks
-;; bugs that only show at runtime, for a size that doesn't matter here.
+;; bugs that only show at runtime, for a size that doesn't matter here. The
+;; exception is the editor helper, which starts for every description edited
+;; and is small enough to check.
 {:builds
- {;; Runs the integration tests in VS Code's extension host.
+ {;; jj's editor while majj edits a description.
+  :editor-helper
+  {:compiler-options {:optimizations :advanced}
+   :main majj.editor-helper/main
+   :output-to "out/editorHelper.js"
+   :target :node-script}
+
+  :extension
+  {:compiler-options {:infer-externs false :optimizations :simple}
+   :exports {:activate majj.extension/activate
+             :deactivate majj.extension/deactivate}
+   :output-to "out/extension.js"
+   :target :node-library}
+
+  ;; Runs the integration tests in VS Code's extension host.
   :integration-runner
   {:compiler-options {:infer-externs false :optimizations :simple}
    :main majj.integration.run-tests/main
