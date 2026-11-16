@@ -182,6 +182,23 @@
           (.mkdir fs/promises (path/dirname full-path) #js {:recursive true})
           (.writeFile fs/promises full-path (diff/discard-lines current file-diff chunks)))))))
 
+(defn- discard-selection
+  "A selection (see majj.jj-args/selection-args) of the changed lines in
+  `by-file` (see majj.status/discarded-lines-in) for restoring them."
+  [{:keys [root] :as view} by-file]
+  (p/let [partial-files (p/all (for [[rel-path chunks] by-file
+                                     :let [file-diff (status-view/diff-for view rel-path)]
+                                     :when (not (:symlink? file-diff))]
+                                 (p/let [current (read-working-copy-file root rel-path)]
+                                   [rel-path (diff/discard-lines current file-diff chunks)])))]
+    {:partial-files (into {} partial-files)
+     :paths (vec (mapcat (fn [[rel-path _]]
+                           (let [file-diff (status-view/diff-for view rel-path)]
+                             (if (:symlink? file-diff)
+                               (diff-paths file-diff)
+                               [rel-path])))
+                         by-file))}))
+
 (defn- selection-lines [^js editor]
   (let [selection (.-selection editor)]
     {:active (.. selection -active -line)
@@ -406,21 +423,8 @@
                                      file (jj/restore root (:restore-paths file))
 
                                      (seq by-file)
-                                     (p/let [partial-files
-                                             (p/all (for [[rel-path chunks] by-file
-                                                          :let [file-diff (status-view/diff-for view rel-path)]
-                                                          :when (not (:symlink? file-diff))]
-                                                      (p/let [current (read-working-copy-file root rel-path)]
-                                                        [rel-path (diff/discard-lines current file-diff chunks)])))]
-                                       (jj/restore-changes
-                                         root
-                                         {:partial-files (into {} partial-files)
-                                          :paths (vec (mapcat (fn [[rel-path _]]
-                                                                (let [file-diff (status-view/diff-for view rel-path)]
-                                                                  (if (:symlink? file-diff)
-                                                                    (diff-paths file-diff)
-                                                                    [rel-path])))
-                                                              by-file))}))
+                                     (p/let [selection (discard-selection view by-file)]
+                                       (jj/restore-changes root selection))
 
                                      :else (jj/restore-revision root (or (change-at-point view editor) "@"))))))))
         show-help (fn []
