@@ -18,7 +18,7 @@
                  [(str jj-args/entry-id ".escape_json()")
                   "stringify(change_id.shortest(8)).escape_json()"
                   "stringify(commit_id.shortest(8)).escape_json()"
-                  "stringify(bookmarks.map(|b| b.name()).join(\" \")).escape_json()"
+                  "stringify(bookmarks.map(|b| b.name() ++ if(b.remote(), \"@\" ++ b.remote())).join(\" \")).escape_json()"
                   "description.first_line().escape_json()"
                   "stringify(author.email()).escape_json()"
                   "stringify(committer.timestamp().ago()).escape_json()"])
@@ -42,14 +42,22 @@
 
 (def ^:private check "$(check) ")
 
-(defn- change-item [{:keys [age author bookmarks change-id commit-id id] :as change}
-                    selected always-show?]
-  (let [description (or (not-empty (:description change)) "(no description set)")]
+(defn- change-item
+  "A quick pick item for a change. Once picked, it's labeled with its first
+  bookmark containing `label-match`, if given, or else its first bookmark or
+  its change ID."
+  [{:keys [age author bookmarks change-id commit-id id] :as change}
+   selected always-show? & [label-match]]
+  (let [names (remove str/blank? (str/split bookmarks #" "))
+        name (or (when label-match
+                   (some #(when (str/includes? (str/lower-case %) (str/lower-case label-match)) %) names))
+                 (first names))
+        description (or (not-empty (:description change)) "(no description set)")]
     #js {:alwaysShow always-show?
          :description (if (seq bookmarks) (str bookmarks "  " description) description)
          :detail (str author "  " age "  " commit-id)
          :label (str (when (contains? selected id) check) change-id)
-         :revision {:label (or (not-empty (first (str/split bookmarks #" "))) change-id)
+         :revision {:label (or name change-id)
                     :revset id}}))
 
 (defn- separator [label]
@@ -107,21 +115,31 @@
             evaluate (fn [text]
                        (let [current (swap! generation inc)]
                          (reset! evaluated
-                                 (p/let [items (if (seq text)
-                                                 (-> (p/let [changes (log-changes root text 50)
-                                                             n (count changes)]
-                                                       (concat [(separator (str "Revset " text))]
-                                                               (when (> n 1)
-                                                                 [#js {:alwaysShow true
-                                                                       :description (str "all " n (when (= 50 n) "+")
-                                                                                         " changes in the revset")
-                                                                       :label text
-                                                                       :revision {:label text :revset text}}])
-                                                               (map #(change-item % selected-revsets true) changes)))
-                                                     ;; Not a valid revset (yet), so just match the
-                                                     ;; changes in the graph.
-                                                     (p/catch (constantly [])))
-                                                 [])
+                                 (p/let [revset-matches (if (seq text)
+                                                          (-> (p/let [changes (log-changes root text 50)
+                                                                      n (count changes)]
+                                                                (concat [(separator (str "Revset " text))]
+                                                                        (when (> n 1)
+                                                                          [#js {:alwaysShow true
+                                                                                :description (str "all " n (when (= 50 n) "+")
+                                                                                                  " changes in the revset")
+                                                                                :label text
+                                                                                :revision {:label text :revset text}}])
+                                                                        (map #(change-item % selected-revsets true) changes)))
+                                                              ;; Not a valid revset (yet), so just match the
+                                                              ;; changes in the graph.
+                                                              (p/catch (constantly [])))
+                                                          [])
+                                         bookmark-matches (if (seq text)
+                                                            (-> (log-changes root (jj-args/bookmark-revset text) 50)
+                                                                (p/catch (constantly [])))
+                                                            [])
+                                         items (let [shown (set (keep #(:revset (revision-of %)) revset-matches))
+                                                     changes (remove #(shown (:id %)) bookmark-matches)]
+                                                 (concat revset-matches
+                                                         (when (seq changes)
+                                                           (cons (separator (str "Bookmarks matching " text))
+                                                                 (map #(change-item % selected-revsets true text) changes)))))
                                          _ loaded]
                                    (when (= current @generation)
                                      (reset! revset-items (vec items))

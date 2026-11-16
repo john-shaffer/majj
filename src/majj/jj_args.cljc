@@ -16,6 +16,17 @@
                 (str/replace "\\" "\\\\")
                 (str/replace "\"" "\\\"")) "\""))
 
+(defn bookmark-revset
+  "A revset for the changes with a local or remote bookmark whose name
+  contains `text`, ignoring case. With `name@remote` text, it's remote
+  bookmarks whose name contains `name` on a remote whose name contains
+  `remote`."
+  [text]
+  (let [pattern #(str "substring-i:" (quote-string %))]
+    (if-let [[_ name remote] (re-matches #"(.*)@([^@]*)" text)]
+      (str "remote_bookmarks(" (pattern name) ", " (pattern remote) ")")
+      (str "bookmarks(" (pattern text) ") | remote_bookmarks(" (pattern text) ")"))))
+
 (defn fileset
   "A `root-file:` fileset pattern for an exact workspace-relative path."
   [file]

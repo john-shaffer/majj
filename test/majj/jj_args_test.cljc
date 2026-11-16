@@ -18,3 +18,11 @@
           "--config" "merge-tools.majj.edit-args=[\"-rf\",\"/tmp/s/.\",\"$right/\"]"
           "--" "root-file:\"a\""]
          (jj-args/selection-args {:partial-files {"a" "x\n"} :paths ["a"]} "/tmp/s"))))
+
+(deftest bookmark-revset-matches-local-and-remote-bookmark-names
+  (is (= "bookmarks(substring-i:\"rev\") | remote_bookmarks(substring-i:\"rev\")"
+         (jj-args/bookmark-revset "rev")))
+  (is (= "remote_bookmarks(substring-i:\"review-git\", substring-i:\"rev\")"
+         (jj-args/bookmark-revset "review-git@rev")))
+  (is (= "bookmarks(substring-i:\"a\\\"b\") | remote_bookmarks(substring-i:\"a\\\"b\")"
+         (jj-args/bookmark-revset "a\"b"))))

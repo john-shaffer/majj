@@ -628,9 +628,9 @@
                  (answer-prompt "jj new" "m")
                  (answer-prompt "Message" "Merged")
                  ;; The first parent picked replaces the change at point, and the
-                 ;; next one adds to it.
+                 ;; next one adds to it. Part of a bookmark's name picks its change.
                  (answer-prompt "jj new" "o")
-                 (answer-prompt "Parents" "feature")
+                 (answer-prompt "Parents" "featu")
                  (answer-prompt "jj new" "r")
                  (answer-prompt "Parents" (sibling-id))
                  (answer-prompt "jj new" "e")

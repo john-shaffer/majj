@@ -56,8 +56,9 @@ point as the parent. In the menu, press `o` or `r` to pick parents, `m` to set
 the message, `e` to toggle editing the new change (`--no-edit`), `A` or `B` to
 pick changes to insert it after or before, `h` or `?` for `jj help new`, and `n`
 to run it. Escape or `q` closes the menu. When picking changes, type to match
-the changes in the graph by ID, bookmark, description, or author, or type a
-revset to see the changes in it. Picking a change that's already picked (marked
+the changes in the graph by ID, bookmark, description, or author, type part of
+a bookmark's name, or `name@remote` for a remote bookmark, to see the changes
+with matching bookmarks, or type a revset to see the changes in it. Picking a change that's already picked (marked
 with a check) removes it, and the first parent picked replaces the starting one.
 
 When jj needs a description, majj opens jj's draft in an editor tab, with the
