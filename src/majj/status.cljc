@@ -292,6 +292,20 @@
                                              (when (seq pruned) [path pruned])))))
                                  %)))))
 
+(defn- on-lines [status k start end]
+  (map val (subseq (get status k) >= start <= end)))
+
+(defn files-in
+  "The working copy files (see majj.working-copy) on lines `start` to `end`
+  of `status`."
+  [status start end]
+  (on-lines status :files start end))
+
+(defn changes-in
+  "The distinct changes on lines `start` to `end` of `status`."
+  [status start end]
+  (distinct (on-lines status :changes start end)))
+
 (defn discarded-lines-in
   "The changed diff lines (`+` or `-`) on lines `start` to `end` of
   `status`, as a map of path to chunk index to line indices. A single cursor

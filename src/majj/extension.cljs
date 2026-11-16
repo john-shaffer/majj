@@ -183,21 +183,32 @@
           (.writeFile fs/promises full-path (diff/discard-lines current file-diff chunks)))))))
 
 (defn- discard-selection
-  "A selection (see majj.jj-args/selection-args) of the changed lines in
-  `by-file` (see majj.status/discarded-lines-in) for restoring them."
-  [{:keys [root] :as view} by-file]
+  "A selection (see majj.jj-args/selection-args) of the working copy
+  `files` (see majj.working-copy) and the changed lines in `by-file` (see
+  majj.status/discarded-lines-in) for restoring them."
+  [{:keys [root] :as view} files by-file]
   (p/let [partial-files (p/all (for [[rel-path chunks] by-file
                                      :let [file-diff (status-view/diff-for view rel-path)]
                                      :when (not (:symlink? file-diff))]
                                  (p/let [current (read-working-copy-file root rel-path)]
                                    [rel-path (diff/discard-lines current file-diff chunks)])))]
     {:partial-files (into {} partial-files)
-     :paths (vec (mapcat (fn [[rel-path _]]
-                           (let [file-diff (status-view/diff-for view rel-path)]
-                             (if (:symlink? file-diff)
-                               (diff-paths file-diff)
-                               [rel-path])))
-                         by-file))}))
+     :paths (vec (concat (mapcat :restore-paths files)
+                         (mapcat (fn [[rel-path _]]
+                                   (let [file-diff (status-view/diff-for view rel-path)]
+                                     (if (:symlink? file-diff)
+                                       (diff-paths file-diff)
+                                       [rel-path])))
+                                 by-file)))}))
+
+(defn- discarded-in
+  "The working copy files on lines :start to :end, and the changed lines
+  there in other files, as :files and :by-file (see
+  majj.status/discarded-lines-in)."
+  [view {:keys [end start]}]
+  (let [files (status-view/files-in view start end)]
+    {:by-file (apply dissoc (status-view/discarded-lines-in view start end) (map :path files))
+     :files files}))
 
 (defn- selection-lines [^js editor]
   (let [selection (.-selection editor)]
@@ -280,9 +291,11 @@
                             change (show-view (change-view/uri-for root change) true))))))))
         abandon-change (status-command
                          (fn [view editor]
-                           (if-let [change (change-at-point view editor)]
-                             (jj/abandon (:root view) change)
-                             false)))
+                           (let [{:keys [end start]} (selection-lines editor)
+                                 changes (status-view/changes-in view start end)]
+                             (if (seq changes)
+                               (jj/abandon (:root view) changes)
+                               false))))
         absorb-at-point (status-command
                           (fn [view editor]
                             (jj/absorb (:root view) (or (change-at-point view editor) "@"))))
@@ -318,26 +331,25 @@
                                   (when-not described?
                                     (status-message "Describe canceled.")
                                     false)))))
-        ;; Discards working copy changes at point, or abandons the change at
-        ;; point. jj undo can reverse either, so unlike with git there's no
-        ;; confirmation.
+        ;; Discards the working copy changes at point or in the selection, or
+        ;; else abandons the changes there. jj undo can reverse either, so
+        ;; unlike with git there's no confirmation.
         discard (status-command
                   (fn [{:keys [root] :as view} editor]
-                    (let [{:keys [active empty? end start]} (selection-lines editor)
-                          file (when empty? (status-view/file-at view active))]
-                      (if file
-                        (jj/restore root (:restore-paths file))
-                        (let [by-file (status-view/discarded-lines-in view start end)]
-                          (if (seq by-file)
-                            ;; Snapshots on both sides make the edit its own jj
-                            ;; operation, which jj undo can undo.
-                            (p/do
-                              (jj/snapshot root)
-                              (discard-lines! view by-file)
-                              (jj/snapshot root))
-                            (if-let [change (when empty? (change-at-point view editor))]
-                              (jj/abandon root change)
-                              false)))))))
+                    (let [{:keys [end start] :as lines} (selection-lines editor)
+                          {:keys [by-file files]} (discarded-in view lines)
+                          changes (status-view/changes-in view start end)]
+                      (cond
+                        (seq files) (p/let [selection (discard-selection view files by-file)]
+                                      (jj/restore-changes root selection))
+                        ;; Snapshots on both sides make the edit its own jj
+                        ;; operation, which jj undo can undo.
+                        (seq by-file) (p/do
+                                        (jj/snapshot root)
+                                        (discard-lines! view by-file)
+                                        (jj/snapshot root))
+                        (seq changes) (jj/abandon root changes)
+                        :else false))))
         edit-change (status-command
                       (fn [view editor]
                         (if-let [change (change-at-point view editor)]
@@ -416,17 +428,11 @@
                                (if selected
                                  (p/do (jj/restore-changes root selected)
                                        (status-view/clear-selection! view))
-                                 (let [{:keys [active empty? end start]} (selection-lines editor)
-                                       file (when empty? (status-view/file-at view active))
-                                       by-file (status-view/discarded-lines-in view start end)]
-                                   (cond
-                                     file (jj/restore root (:restore-paths file))
-
-                                     (seq by-file)
-                                     (p/let [selection (discard-selection view by-file)]
+                                 (let [{:keys [by-file files]} (discarded-in view (selection-lines editor))]
+                                   (if (or (seq files) (seq by-file))
+                                     (p/let [selection (discard-selection view files by-file)]
                                        (jj/restore-changes root selection))
-
-                                     :else (jj/restore-revision root (or (change-at-point view editor) "@"))))))))
+                                     (jj/restore-revision root (or (change-at-point view editor) "@"))))))))
         show-help (fn []
                     (let [^js active (some-> (.-activeTextEditor vscode/window) .-document .-uri)]
                       (p/let [root (if (= view/scheme (some-> active .-scheme))

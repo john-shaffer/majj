@@ -31,8 +31,8 @@ Press `g` in the view to refresh it, `?` to open `help.majj`, `q` to close a
 view, `ctrl+z` / `ctrl+y` to run `jj undo` / `jj redo`, `[` / `]` to run
 `jj prev` / `jj next` (in `change.majj`, to show the parent or child change when
 there's just one), `enter` (or a double-click) on a change in the graph to open
-`change.majj` with its `jj show` output, `k` on a change or commit to run
-`jj abandon` on it, `a` to run `jj absorb` from it (or from the working copy
+`change.majj` with its `jj show` output, `k` on a change or commit (or a
+selection of them) to run `jj abandon` on it, `a` to run `jj absorb` from it (or from the working copy
 elsewhere), `b` to set a bookmark on it (`jj bookmark set`), `d` to edit its
 description (`jj describe`), `e` to run `jj edit` on it, `n` to start a new
 change on it (`jj new`), or `r` to run `jj rebase` on it. Like magit's revision
@@ -47,8 +47,8 @@ file, chunk, or changed line to toggle its selection (`[ ]` / `[◐]` / `[●]`)
 selected (`jj commit`), opening the description for editing if it has none, `s`
 to split the selected changes (`jj split`), `S` to squash changes into the
 change at point, or else `@-` (`jj squash`), `X` to restore changes
-(`jj restore`), or `k` to discard a file, chunk, or changed lines without asking
-(`ctrl+z` brings them back).
+(`jj restore`), or `k` to discard a file, chunk, or changed lines, or the files
+and lines in a selection, without asking (`ctrl+z` brings them back).
 
 Press `-` and then a command's key to set its arguments in a menu before
 running it. For now that's `- n` for `jj new`, which starts with the change at

@@ -65,8 +65,8 @@
   [cwd revision]
   (run-jj cwd ["absorb" "--from" revision]))
 
-(defn abandon [cwd revision]
-  (run-jj cwd ["abandon" revision]))
+(defn abandon [cwd revisions]
+  (run-jj cwd (into ["abandon"] revisions)))
 
 (defn bookmark-set
   "Points bookmark `name` at `revision`, creating or moving it."

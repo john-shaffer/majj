@@ -701,6 +701,51 @@
              (command "majj.refresh")
              (wait-for "Sibling change restored" (fn [] (includes? "Sibling change")))))))))
 
+(deftest* "k on a selection of working copy files discards them all, and jj undo brings them back"
+  (fn []
+    (p/do
+      (h/set-config "autoRefresh.mode" "off")
+      (h/write-file "range-1.txt" "1\n")
+      (h/write-file "range-2.txt" "2\n")
+      (h/try-finally
+        #(p/do
+           (command "majj.status")
+           (wait-for "the new files" (fn [] (includes? "[ ] A range-2.txt")))
+           (h/select! (h/active-editor) (h/line-index "[ ] A range-1.txt") (h/line-index "[ ] A range-2.txt"))
+           (command "majj.discard")
+           (wait-for "the files to be discarded" (fn [] (not (includes? "range-"))))
+           (ok (not (fs/existsSync (h/repo-path "range-1.txt"))))
+           (ok (not (fs/existsSync (h/repo-path "range-2.txt"))))
+           (command "majj.undo")
+           (is= "1\n" (h/read-file "range-1.txt"))
+           (is= "2\n" (h/read-file "range-2.txt")))
+        #(p/do
+           (fs/rmSync (h/repo-path "range-1.txt") #js {:force true})
+           (fs/rmSync (h/repo-path "range-2.txt") #js {:force true})
+           (command "majj.refresh")
+           (wait-for "files removed" (fn [] (not (includes? "range-")))))))))
+
+(deftest* "k on a selection of changes in status.majj abandons them all"
+  (fn []
+    (let [saved (h/saved-op)]
+      (p/do
+        (h/set-config "autoRefresh.mode" "off")
+        (jj "new" "--no-edit" "root()" "-m" "Range one")
+        (jj "new" "--no-edit" "description(exact:\"Range one\n\")" "-m" "Range two")
+        (h/try-finally
+          #(p/do
+             (command "majj.status")
+             (wait-for "the new changes in graph" (fn [] (includes? "Range two")))
+             (h/select! (h/active-editor)
+                        (h/graph-line (status-lines) "Range two")
+                        (h/graph-line (status-lines) "Range one"))
+             (command "majj.discard")
+             (wait-for "the changes to be abandoned" (fn [] (not (includes? "Range "))))
+             (ok (includes? "Sibling change") "abandoned a change outside the selection"))
+          #(p/do
+             (restore-op saved)
+             (command "majj.refresh")))))))
+
 (deftest* "a absorbs the change at point, or the working copy, into the ancestors that last changed those lines"
   (fn []
     (let [saved (h/saved-op)

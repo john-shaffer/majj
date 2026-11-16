@@ -98,6 +98,16 @@
     {:line (diff/new-line-number file chunk-index line-index)
      :path (:path file)}))
 
+(defn files-in
+  "See majj.status/files-in."
+  [{:keys [state]} start end]
+  (status/files-in (:status @state) start end))
+
+(defn changes-in
+  "See majj.status/changes-in."
+  [{:keys [state]} start end]
+  (status/changes-in (:status @state) start end))
+
 (defn diff-for
   "The working copy's diff of the file at `path`."
   [{:keys [state]} path]
