@@ -9,12 +9,17 @@
   divergent change, which that ID doesn't identify, its commit ID."
   "stringify(if(divergent, commit_id, change_id))")
 
+(defn- quote-string
+  "A string literal for a revset or fileset."
+  [s]
+  (str "\"" (-> s
+                (str/replace "\\" "\\\\")
+                (str/replace "\"" "\\\"")) "\""))
+
 (defn fileset
   "A `root-file:` fileset pattern for an exact workspace-relative path."
   [file]
-  (str "root-file:\"" (-> file
-                          (str/replace "\\" "\\\\")
-                          (str/replace "\"" "\\\"")) "\""))
+  (str "root-file:" (quote-string file)))
 
 (def ^:private rebase-source-flags
   #{"-b" "--branch" "-r" "--revision" "-s" "--source"})
