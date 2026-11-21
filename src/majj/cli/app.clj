@@ -235,13 +235,18 @@
 (defn- clear-selection [app]
   (update-top app assoc-in [:state :selected] {}))
 
+(defn- view-command
+  "A command that runs `(f app root)` in a view of one of `kinds`."
+  [kinds f]
+  (fn [app]
+    (if (contains? kinds (:kind (top-view app)))
+      (run-command app #(f % (:root %)))
+      app)))
+
 (defn- status-command
   "A command that runs `(f app root)` in the status view."
   [f]
-  (fn [app]
-    (if (= :status (:kind (top-view app)))
-      (run-command app #(f % (:root %)))
-      app)))
+  (view-command #{:status} f))
 
 (defn- open-file
   "Opens the working copy file at `rel-path` at `line` in the editor."
