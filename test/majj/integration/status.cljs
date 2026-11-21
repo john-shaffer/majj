@@ -700,6 +700,40 @@
              (restore-op saved)
              (command "majj.refresh")))))))
 
+(deftest* "S, n, and - e in change.majj act on the change it shows"
+  (fn []
+    (let [saved (h/saved-op)
+          id-of #(jj-trim "log" "--no-graph" "-r" % "-T" "change_id")
+          first-id (id-of "description(exact:\"First change\n\")")]
+      (p/do
+        (h/set-config "autoRefresh.mode" "off")
+        (h/write-file "into-first.txt" "x\n")
+        (h/try-finally
+          #(p/do
+             ;; Without a description of its own, @ leaves First change's alone.
+             (jj "describe" "-m" "")
+             (command "majj.status")
+             (wait-for "A into-first.txt" (fn [] (includes? "A into-first.txt")))
+             (h/select! (h/graph-line (status-lines) "First change"))
+             (command "majj.visit")
+             (wait-for "First change in change.majj"
+                       (fn [] (= first-id (some-> (h/active-editor) .-document .-uri .-fragment))))
+             (command "majj.squash")
+             (is= "x\n" (jj "file" "show" "-r" first-id "into-first.txt"))
+             (is= "true" (jj-trim "log" "--no-graph" "-r" "@" "-T" "empty"))
+             (command "majj.new")
+             (is= first-id (id-of "@-"))
+             (let [menu (command "majj.editMenu")]
+               (p/do
+                 (answer-prompt "jj edit" "e")
+                 menu))
+             (is= first-id (id-of "@")))
+          #(p/do
+             (restore-op saved)
+             (fs/rmSync (h/repo-path "into-first.txt") #js {:force true})
+             (command "majj.status")
+             (wait-for "repo restored" (fn [] (not (includes? "into-first.txt"))))))))))
+
 (deftest* "restoring selected working copy changes or a change at point with X runs jj restore"
   (fn []
     (let [saved (h/saved-op)]

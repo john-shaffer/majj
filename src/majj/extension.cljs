@@ -149,21 +149,27 @@
   [run]
   (view-command [:status] run))
 
+(defn- change-command
+  "A command on the change at point in the status view, or on the change a
+  change view shows (see view-command)."
+  [run]
+  (view-command [:change :status] run))
+
 (defn- show-jj-help [root command]
   (show-view (help-view/jj-help-uri-for root command) true (other-column) true))
 
 (defn- plain-command
-  "A status command for `(run view editor opts)`, the options that its menu
+  "A change command for `(run view editor opts)`, the options that its menu
   sets, that runs it with none."
   [run]
-  (status-command #(run %1 %2 {})))
+  (change-command #(run %1 %2 {})))
 
 (defn- menu-command
-  "A status command that shows the menu of the command with `key` (see
+  "A change command that shows the menu of the command with `key` (see
   majj.menus/command-menus), then runs `(run view editor opts)` with the
   options set there."
   [key run]
-  (status-command
+  (change-command
     (fn [{:keys [root] :as view} editor]
       (p/let [options (command-menu/command-menu
                         key #(show-jj-help root (:command (menus/command-menus key))))]
@@ -174,18 +180,25 @@
 (defn- line-at-point [^js editor]
   (.. editor -selection -active -line))
 
+(defn- change-view? [view]
+  (= :change (:kind view)))
+
 (defn- change-at-point
-  "The change on the line at point, if any."
+  "The change on the line at point, if any. Every line of a change view is
+  on the change it shows."
   [view editor]
-  (status-view/change-at view (line-at-point editor)))
+  (if (change-view? view)
+    (change-view/change view)
+    (status-view/change-at view (line-at-point editor))))
 
 (defn- build-selected-changes
   "The selected working copy changes for a jj command (see
-  majj.jj-args/selection-args), or nil if there are none. :keep commits to
-  the selected lines, and :discard to discarding them."
+  majj.jj-args/selection-args), or nil if there are none, as in a change
+  view. :keep commits to the selected lines, and :discard to discarding
+  them."
   ([view] (build-selected-changes view :keep))
   ([{:keys [root] :as view} mode]
-   (let [items (status-view/selected-files view)]
+   (let [items (when-not (change-view? view) (status-view/selected-files view))]
      (when (seq items)
        (p/let [partial-files
                (p/all (for [{:keys [file-diff selected unselected wc-file]} items
@@ -233,11 +246,19 @@
 (defn- discarded-in
   "The working copy files on lines :start to :end, and the changed lines
   there in other files, as :files and :by-file (see
-  majj.status/discarded-lines-in)."
+  majj.status/discarded-lines-in). A change view has neither."
   [view {:keys [end start]}]
-  (let [files (status-view/files-in view start end)]
-    {:by-file (apply dissoc (status-view/discarded-lines-in view start end) (map :path files))
-     :files files}))
+  (when-not (change-view? view)
+    (let [files (status-view/files-in view start end)]
+      {:by-file (apply dissoc (status-view/discarded-lines-in view start end) (map :path files))
+       :files files})))
+
+(defn- changes-in
+  "The changes on lines :start to :end, or the change a change view shows."
+  [view {:keys [end start]}]
+  (if (change-view? view)
+    [(change-view/change view)]
+    (status-view/changes-in view start end)))
 
 (defn- selection-lines [^js editor]
   (let [selection (.-selection editor)]
@@ -325,14 +346,13 @@
                             change (show-view (change-view/uri-for root change) true))))))))
         abandon-change (status-command
                          (fn [view editor]
-                           (let [{:keys [end start]} (selection-lines editor)
-                                 changes (status-view/changes-in view start end)]
+                           (let [changes (changes-in view (selection-lines editor))]
                              (if (seq changes)
                                (jj/abandon (:root view) changes)
                                false))))
         absorb-at-point (fn [view editor opts]
                           (jj/absorb (:root view) (or (change-at-point view editor) "@") opts))
-        bookmark-at-point (status-command
+        bookmark-at-point (change-command
                             (fn [view editor]
                               (let [revision (or (change-at-point view editor) "@")]
                                 (p/let [name (prompt/prompt-input (str "Set bookmark on " revision))]
@@ -367,9 +387,9 @@
         ;; else abandons the changes there. jj undo can reverse either, so
         ;; unlike with git there's no confirmation.
         discard (fn [{:keys [root] :as view} editor opts]
-                  (let [{:keys [end start] :as lines} (selection-lines editor)
+                  (let [lines (selection-lines editor)
                         {:keys [by-file files]} (discarded-in view lines)
-                        changes (status-view/changes-in view start end)]
+                        changes (changes-in view lines)]
                     (cond
                       (seq files) (p/let [selection (discard-selection view files by-file)]
                                     (jj/restore-changes root selection opts))
@@ -400,10 +420,10 @@
                                     selection (build-selected-changes view)]
                               (jj/squash root selection (when (not= change working-copy) change) opts)
                               (status-view/clear-selection! view))))
-        new-on-change (status-command
+        new-on-change (change-command
                         (fn [view editor]
                           (jj/new-change (:root view) (or (change-at-point view editor) "@"))))
-        new-with-arguments (status-command
+        new-with-arguments (change-command
                              (fn [{:keys [root] :as view} editor]
                                (let [change (change-at-point view editor)
                                      parent (if change

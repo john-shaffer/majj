@@ -49,7 +49,9 @@ selected (`jj commit`), opening the description for editing if it has none, `s`
 to split the selected changes (`jj split`), `S` to squash changes into the
 change at point, or else `@-` (`jj squash`), `X` to restore changes
 (`jj restore`), or `k` to discard a file, chunk, or changed lines, or the files
-and lines in a selection, without asking (`ctrl+z` brings them back).
+and lines in a selection, without asking (`ctrl+z` brings them back). In
+`change.majj`, the keys that act on the change at point (`a`, `b`, `d`, `e`, `k`,
+`n`, `r`, `S`, `X`, and their menus) act on the change it shows.
 
 Press `-` and then a command's key to set its arguments in a menu before
 running it. `- n` for `jj new` starts with the change at
@@ -81,32 +83,32 @@ or the second if the first is active, splitting the editor if there's only one. 
 | Command                              | Default         | When                       |
 | ------------------------------------ | --------------- | -------------------------- |
 | `majj.abandon`                       |                 | in the status view         |
-| `majj.absorb`                        | `a`             | in the status view         |
-| `majj.absorbMenu`                    | `- a`           | in the status view         |
-| `majj.bookmark`                      | `b`             | in the status view         |
+| `majj.absorb`                        | `a`             | in status and change views |
+| `majj.absorbMenu`                    | `- a`           | in status and change views |
+| `majj.bookmark`                      | `b`             | in status and change views |
 | `majj.cancelEditing`                 | `ctrl+c ctrl+k` | in a description editor    |
 | `majj.commit`                        | `c`             | in the status view         |
-| `majj.describe`                      | `d`             | in the status view         |
-| `majj.describeMenu`                  | `- d`           | in the status view         |
-| `majj.discard`                       | `k`             | in the status view         |
-| `majj.discardMenu`                   | `- k`           | in the status view         |
-| `majj.edit`                          | `e`             | in the status view         |
-| `majj.editMenu`                      | `- e`           | in the status view         |
+| `majj.describe`                      | `d`             | in status and change views |
+| `majj.describeMenu`                  | `- d`           | in status and change views |
+| `majj.discard`                       | `k`             | in status and change views |
+| `majj.discardMenu`                   | `- k`           | in status and change views |
+| `majj.edit`                          | `e`             | in status and change views |
+| `majj.editMenu`                      | `- e`           | in status and change views |
 | `majj.finishEditing`                 | `ctrl+c ctrl+c` | in a description editor    |
 | `majj.help`                          | `?`             | in majj views              |
-| `majj.new`                           | `n`             | in the status view         |
-| `majj.newMenu`                       | `- n`           | in the status view         |
+| `majj.new`                           | `n`             | in status and change views |
+| `majj.newMenu`                       | `- n`           | in status and change views |
 | `majj.next`                          | `]`             | in status and change views |
 | `majj.prev`                          | `[`             | in status and change views |
-| `majj.rebase`                        | `r`             | in the status view         |
-| `majj.rebaseMenu`                    | `- r`           | in the status view         |
+| `majj.rebase`                        | `r`             | in status and change views |
+| `majj.rebaseMenu`                    | `- r`           | in status and change views |
 | `majj.redo`                          | `ctrl+y`        | in majj views              |
 | `majj.refresh`                       | `g`             | in majj views              |
-| `majj.restore`                       | `X`             | in the status view         |
-| `majj.restoreMenu`                   | `- X`           | in the status view         |
+| `majj.restore`                       | `X`             | in status and change views |
+| `majj.restoreMenu`                   | `- X`           | in status and change views |
 | `majj.split`                         | `s`             | in the status view         |
-| `majj.squash`                        | `S`             | in the status view         |
-| `majj.squashMenu`                    | `- S`           | in the status view         |
+| `majj.squash`                        | `S`             | in status and change views |
+| `majj.squashMenu`                    | `- S`           | in status and change views |
 | `majj.status`                        | `alt+x j`       | anywhere                   |
 | `majj.toggleFold`                    | `tab`           | in status and change views |
 | `majj.toggleSelect`                  | `space`         | in the status view         |
