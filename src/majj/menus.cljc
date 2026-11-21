@@ -4,7 +4,8 @@
 
   A menu is a :title and :sections, each a map of :title and :entries. An
   entry is a map of its :id, the :keys that choose it, its :description,
-  and the current :value of an option, if any."
+  and the current :value of an option, if any. Rarely used entries have no
+  keys, and are chosen by moving to them."
   (:require
    [clojure.string :as str]
    [majj.new-options :as new-options]))
@@ -14,6 +15,12 @@
 
 (defn- help-entry [command]
   {:description (str "Show help for jj " command) :id :help :keys ["h" "?"]})
+
+(defn- ignore-immutable-entry [ignore-immutable?]
+  {:description "Ignore immutable changes"
+   :id :ignore-immutable
+   :keys []
+   :value (if ignore-immutable? "on (--ignore-immutable)" "off")})
 
 (defn new-menu
   "The jj new menu for `options` (see majj.new-options)."
@@ -30,7 +37,8 @@
                           :keys ["e"]
                           :value (if (:edit? options) "on" "off (--no-edit)")}
                          {:description "Insert after" :id :after :keys ["A"] :value (labels (:after options))}
-                         {:description "Insert before" :id :before :keys ["B"] :value (labels (:before options))}]
+                         {:description "Insert before" :id :before :keys ["B"] :value (labels (:before options))}
+                         (ignore-immutable-entry (:ignore-immutable? options))]
                :title "Arguments"}
               {:entries [{:description "Create the new change" :id :run :keys ["n"]}
                          (help-entry "new")]

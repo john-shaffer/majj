@@ -32,5 +32,6 @@
                                    (step (cond-> options
                                            revision (update id new-options/toggle-revision revision))))
                 :help (p/do (show-help) (step options))
+                :ignore-immutable (step (update options :ignore-immutable? not))
                 (step options))))]
     (step (new-options/default-options parent))))

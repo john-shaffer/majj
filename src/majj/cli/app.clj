@@ -446,6 +446,7 @@
       :before (menu-revision-prompt app "Insert before revset: " #(update %1 :before new-options/toggle-revision %2))
       :edit (update-in app [:menu :options :edit?] not)
       :help (push-view app {:command "new" :kind :jj-help})
+      :ignore-immutable (update-in app [:menu :options :ignore-immutable?] not)
       :message (prompt app "Message: " (fn [app input]
                                          (assoc-in app [:menu :options :message] (when-not (str/blank? input) input))))
       :parents (menu-revision-prompt app "Parent revset: " new-options/toggle-parent)

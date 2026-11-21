@@ -16,7 +16,7 @@ run = "jj git init repo && cd repo && jj describe -m 'First'"
 run = "cd repo && keys - n m type Second enter e | majj"
 
 [steps.expected]
-stdout-contains = ["jj new\n", " m    Message              Second\n", " e    Edit the new change  off (--no-edit)\n"]
+stdout-contains = ["jj new\n", " m    Message                   Second\n", " e    Edit the new change       off (--no-edit)\n"]
 
 [[steps]]
 run = "cd repo && keys - n m type Second enter e n | majj > /dev/null && jj log --no-graph -r 'children(@)' -T description && jj log --no-graph -r @ -T description"
@@ -30,9 +30,9 @@ run = "cd repo && keys - n A type @ enter B type 'root()+' enter | majj"
 
 [steps.expected]
 stdout-contains = [
-  " o r  Parents              (not used with -A or -B)\n",
-  " A    Insert after         @\n",
-  " B    Insert before        root()+\n",
+  " o r  Parents                   (not used with -A or -B)\n",
+  " A    Insert after              @\n",
+  " B    Insert before             root()+\n",
 ]
 
 [[steps]]
@@ -47,7 +47,7 @@ stdout-contains = "Third\n|"
 run = "cd repo && keys - n down down down up down enter | majj"
 
 [steps.expected]
-stdout-contains = [">e    Edit the new change  off (--no-edit)\n", " m    Message\n"]
+stdout-contains = [">e    Edit the new change       off (--no-edit)\n", " m    Message\n"]
 
 [[steps]]
 run = "cd repo && keys - n up enter | majj"
@@ -68,3 +68,23 @@ run = "cd repo && keys - n q | majj"
 [steps.expected]
 stdout-contains = "Third"
 stdout-not-contains = "jj new"
+
+# Inserting before an immutable change needs --ignore-immutable, an option
+# without a key.
+[[steps]]
+run = "jj git init immutable && cd immutable && jj commit -m 'Fixed' && jj config set --repo 'revset-aliases.\"immutable_heads()\"' @- && keys - n B type @- enter n | majj"
+
+[steps.expected]
+stdout-contains = "is immutable"
+
+[[steps]]
+run = "cd immutable && keys - n B type @- enter down down down down down down enter | majj"
+
+[steps.expected]
+stdout-contains = ">     Ignore immutable changes  on (--ignore-immutable)\n"
+
+[[steps]]
+run = "cd immutable && keys - n B type @- enter down down down down down down enter n | majj > /dev/null && jj log --no-graph -r 'root()+' -T 'description ++ \"|\"' --ignore-working-copy"
+
+[steps.expected]
+stdout = "|"

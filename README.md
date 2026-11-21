@@ -56,7 +56,8 @@ running it. For now that's `- n` for `jj new`, which starts with the change at
 point as the parent. In the menu, press `o` or `r` to pick parents, `m` to set
 the message, `e` to toggle editing the new change (`--no-edit`), `A` or `B` to
 pick changes to insert it after or before, `h` or `?` for `jj help new`, and `n`
-to run it. Escape or `q` closes the menu. When picking changes, type to match
+to run it. Options that are rarely needed have no key: click or move to "Ignore
+immutable changes" and press `enter` to toggle `--ignore-immutable`. Escape or `q` closes the menu. When picking changes, type to match
 the changes in the graph by ID, bookmark, description, or author, type part of
 a bookmark's name, or `name@remote` for a remote bookmark, to see the changes
 with matching bookmarks, or type a revset to see the changes in it. Picking a change that's already picked (marked

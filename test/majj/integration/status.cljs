@@ -645,6 +645,35 @@
              (restore-op saved)
              (command "majj.refresh")))))))
 
+(deftest* "- n can insert a change before an immutable one with --ignore-immutable"
+  (fn []
+    (let [saved (h/saved-op)
+          sibling-parent #(jj-trim "log" "--no-graph" "-r" "description(substring:\"Sibling change\")-"
+                                   "-T" "if(root, \"root\", description)")]
+      (p/do
+        (h/set-config "autoRefresh.mode" "off")
+        (jj "config" "set" "--repo" "revset-aliases.\"immutable_heads()\"" "description(substring:\"Sibling change\")")
+        (h/try-finally
+          #(p/do
+             (command "majj.status")
+             (wait-for "Sibling change in graph" (fn [] (includes? "Sibling change")))
+             (h/select! (h/graph-line (status-lines) "Sibling change"))
+             (let [menu (command "majj.newMenu")]
+               (p/do
+                 (answer-prompt "jj new" "B")
+                 (answer-prompt "Insert before" (sibling-id))
+                 (answer-prompt "jj new" "m")
+                 (answer-prompt "Message" "Before the sibling")
+                 ;; The option has no key; tests choose it by its ID.
+                 (answer-prompt "jj new" "ignore-immutable")
+                 (answer-prompt "jj new" "n")
+                 menu))
+             (is= "Before the sibling" (sibling-parent)))
+          #(p/do
+             (jj "config" "unset" "--repo" "revset-aliases.\"immutable_heads()\"")
+             (restore-op saved)
+             (command "majj.refresh")))))))
+
 (deftest* "restoring selected working copy changes or a change at point with X runs jj restore"
   (fn []
     (let [saved (h/saved-op)]

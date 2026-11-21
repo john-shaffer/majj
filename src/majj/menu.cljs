@@ -23,7 +23,8 @@
 (defn show-menu
   "Shows `menu` (see majj.menus), where typing an entry's key, or enter on
   it, chooses it. Resolves with the entry's :id, or nil if the menu is closed
-  with escape or `q`."
+  with escape or `q`. Answering the prompt with an entry's ID chooses it too,
+  for tests to choose entries without keys."
   [{:keys [sections title] :as menu}]
   (p/create
     (fn [resolve _]
@@ -38,7 +39,8 @@
                        (.hide quick-pick)
                        (resolve k)))
             choose (fn [input]
-                     (if-let [entry (menus/entry-for-key menu input)]
+                     (if-let [entry (or (menus/entry-for-key menu input)
+                                        (first (filter #(= input (name (:id %))) (menus/entries menu))))]
                        (finish (:id entry))
                        (when (= "q" input)
                          (finish nil))))]

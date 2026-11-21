@@ -8,6 +8,7 @@
   - :after, revisions to insert the new change after (`-A`).
   - :before, revisions to insert the new change before (`-B`).
   - :edit?, whether to edit the new change; false passes `--no-edit`.
+  - :ignore-immutable?, whether to pass `--ignore-immutable`.
   - :message, if any.
   - :parents, revisions.
   - :parents-default?, whether the parents are still the starting point,
@@ -17,6 +18,7 @@
   {:after []
    :before []
    :edit? true
+   :ignore-immutable? false
    :parents [parent]
    :parents-default? true})
 
@@ -43,10 +45,11 @@
   [{:keys [after before parents-default?]}]
   (boolean (and parents-default? (or (seq after) (seq before)))))
 
-(defn new-args [{:keys [after before edit? message parents] :as options}]
+(defn new-args [{:keys [after before edit? ignore-immutable? message parents] :as options}]
   (cond-> ["new"]
     (some? message) (conj "-m" message)
     (not edit?) (conj "--no-edit")
+    ignore-immutable? (conj "--ignore-immutable")
     true (into (mapcat #(vector "-A" (:revset %))) after)
     true (into (mapcat #(vector "-B" (:revset %))) before)
     (not (parents-unused? options)) (into (cons "--" (map :revset parents)))))
