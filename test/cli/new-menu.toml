@@ -41,6 +41,20 @@ run = "cd repo && keys - n o type 'root()' enter m type Third enter n | majj > /
 [steps.expected]
 stdout-contains = "Third\n|"
 
+# The arrow keys move between the entries, marking the one at the cursor,
+# and enter chooses it.
+[[steps]]
+run = "cd repo && keys - n down down down up down enter | majj"
+
+[steps.expected]
+stdout-contains = [">e    Edit the new change  off (--no-edit)\n", " m    Message\n"]
+
+[[steps]]
+run = "cd repo && keys - n up enter | majj"
+
+[steps.expected]
+stdout-contains = "Create a new, empty change"
+
 # h shows jj's help for jj new.
 [[steps]]
 run = "cd repo && keys - n h | majj"

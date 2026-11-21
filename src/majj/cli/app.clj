@@ -4,7 +4,8 @@
   The app is a map of :root, the workspace, :terminal, :views, a stack of
   views whose last is shown, and what's shown below the view: a :message,
   a :prompt for a line of input, the :menu of `- n`, or the :prefix key
-  typed so far.
+  typed so far. The :menu is a map of its :options and the index of the
+  entry at its :cursor, if it's been moved.
 
   A view is a map of :kind (:change, :help, or :status), its styled :text,
   the :cursor line, and the :top line shown, plus what each kind keeps: see
@@ -412,10 +413,10 @@
 (defn- open-new-menu [app]
   (if (= :status (:kind (top-view app)))
     (let [change (change-at-point app)]
-      (assoc app :menu (new-options/default-options
-                         (if change
-                           {:label (short-id change) :revset change}
-                           {:label "@" :revset "@"}))))
+      (assoc app :menu {:options (new-options/default-options
+                                   (if change
+                                     {:label (short-id change) :revset change}
+                                     {:label "@" :revset "@"}))}))
     app))
 
 (defn- menu-revision-prompt
@@ -424,38 +425,64 @@
   (prompt app label (fn [app input]
                       (if (str/blank? input)
                         app
-                        (update app :menu f {:label input :revset (str/trim input)})))))
+                        (update-in app [:menu :options] f {:label input :revset (str/trim input)})))))
+
+(defn- shown-menu
+  "The open menu's entries (see majj.menus)."
+  [app]
+  (menus/new-menu (get-in app [:menu :options])))
+
+(defn- move-menu-cursor
+  "Moves the menu's cursor `n` entries down, wrapping around. Before it's
+  been moved, it's just above the first entry and below the last."
+  [app n]
+  (let [n-entries (count (menus/entries (shown-menu app)))]
+    (update-in app [:menu :cursor] #(mod (cond % (+ % n) (pos? n) 0 :else -1) n-entries))))
+
+(defn- choose-menu-entry [app id]
+  (let [options (get-in app [:menu :options])]
+    (case id
+      :after (menu-revision-prompt app "Insert after revset: " #(update %1 :after new-options/toggle-revision %2))
+      :before (menu-revision-prompt app "Insert before revset: " #(update %1 :before new-options/toggle-revision %2))
+      :edit (update-in app [:menu :options :edit?] not)
+      :help (push-view app {:command "new" :kind :jj-help})
+      :message (prompt app "Message: " (fn [app input]
+                                         (assoc-in app [:menu :options :message] (when-not (str/blank? input) input))))
+      :parents (menu-revision-prompt app "Parent revset: " new-options/toggle-parent)
+      :run (run-command (dissoc app :menu) #(jj/run-jj (:root %) (new-options/new-args options)))
+      app)))
 
 (defn- menu-key [app key]
-  (let [options (:menu app)]
-    (if (#{"escape" "q" "ctrl+g"} key)
-      (dissoc app :menu)
-      (case (:id (menus/entry-for-key (menus/new-menu options) key))
-        :after (menu-revision-prompt app "Insert after revset: " #(update %1 :after new-options/toggle-revision %2))
-        :before (menu-revision-prompt app "Insert before revset: " #(update %1 :before new-options/toggle-revision %2))
-        :edit (update-in app [:menu :edit?] not)
-        :help (push-view app {:command "new" :kind :jj-help})
-        :message (prompt app "Message: " (fn [app input]
-                                           (assoc-in app [:menu :message] (when-not (str/blank? input) input))))
-        :parents (menu-revision-prompt app "Parent revset: " new-options/toggle-parent)
-        :run (run-command (dissoc app :menu) #(jj/run-jj (:root %) (new-options/new-args options)))
-        app))))
+  (let [menu (shown-menu app)
+        cursor (get-in app [:menu :cursor])]
+    (case key
+      ("escape" "q" "ctrl+g") (dissoc app :menu)
+      ("down" "ctrl+n") (move-menu-cursor app 1)
+      ("up" "ctrl+p") (move-menu-cursor app -1)
+      "enter" (if cursor (choose-menu-entry app (:id (nth (menus/entries menu) cursor))) app)
+      (choose-menu-entry app (:id (menus/entry-for-key menu key))))))
 
 (defn- menu-lines
-  "The lines describing `menu` (see majj.menus), and how to close it."
-  [{:keys [sections title]}]
-  (let [entries (mapcat :entries sections)
+  "The lines describing `menu` (see majj.menus), with `>` marking the entry
+  at `cursor`, and how to close it."
+  [{:keys [sections title] :as menu} cursor]
+  (let [entries (menus/entries menu)
         key-width (apply max (map #(count (str/join " " (:keys %))) entries))
         description-width (apply max 0 (map #(count (:description %)) (filter :value entries)))
-        line (fn [keys text] (str/trimr (str " " (util/pad-end (str/join " " keys) key-width) "  " text)))]
-    (-> [title]
-        (into (mapcat (fn [{:keys [entries title]}]
-                        (cons title (for [{:keys [description keys value]} entries]
-                                      (line keys (if value
-                                                   (str (util/pad-end description description-width) "  " value)
-                                                   description)))))
-                      sections))
-        (conj (line ["q"] "Close")))))
+        line (fn [mark keys text]
+               (str/trimr (str mark (util/pad-end (str/join " " keys) key-width) "  " text)))
+        entry-line (fn [i {:keys [description keys value]}]
+                     (line (if (= i cursor) ">" " ")
+                           keys
+                           (if value
+                             (str (util/pad-end description description-width) "  " value)
+                             description)))
+        [lines] (reduce (fn [[lines i] {:keys [entries title]}]
+                          [(into (conj lines title) (map-indexed #(entry-line (+ i %1) %2)) entries)
+                           (+ i (count entries))])
+                        [[title] 0]
+                        sections)]
+    (conj lines (line " " ["q"] "Close"))))
 
 ;;; Keys
 
@@ -553,7 +580,7 @@
   "The lines below the view: the menu, if open, and a line for the prompt or
   message."
   [app]
-  (conj (if (:menu app) (menu-lines (menus/new-menu (:menu app))) [])
+  (conj (if (:menu app) (menu-lines (shown-menu app) (get-in app [:menu :cursor])) [])
         (cond
           (:prompt app) (str (get-in app [:prompt :label]) (get-in app [:prompt :text]))
           (:prefix app) (:prefix app)

@@ -37,10 +37,12 @@
                :title "Actions"}]
    :title "jj new"})
 
+(defn entries
+  "The entries of `menu`, in order."
+  [menu]
+  (mapcat :entries (:sections menu)))
+
 (defn entry-for-key
   "The entry of `menu` that `key` chooses, if any."
   [menu key]
-  (first (for [section (:sections menu)
-               entry (:entries section)
-               :when (some #{key} (:keys entry))]
-           entry)))
+  (first (filter #(some #{key} (:keys %)) (entries menu))))
