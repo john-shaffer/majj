@@ -260,7 +260,9 @@
                   :else app))
       :change (let [{:keys [diff-lines file-lines]} (:show view)]
                 (if-let [{:keys [chunk-index file line-index]} (get diff-lines line)]
-                  (open-file app (:path file) (diff/new-line-number file chunk-index line-index))
+                  (open-file app (:path file)
+                             (jj/working-copy-line (:root app) (:change view) (:path file)
+                                                   (diff/new-line-number file chunk-index line-index)))
                   (if-let [file (get file-lines line)]
                     (open-file app (:path file) 1)
                     app)))

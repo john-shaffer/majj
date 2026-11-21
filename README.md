@@ -38,8 +38,9 @@ description (`jj describe`), `e` to run `jj edit` on it, `n` to start a new
 change on it (`jj new`), or `r` to run `jj rebase` on it. Like magit's revision
 buffer, `change.majj` and `help.majj` open as preview tabs, which the next one
 you open replaces. Press `enter` (or double-click) on a
-file under "Working copy changes" to open the file, or on a diff line (also in
-`change.majj`) to open its file at that line, `tab` on a file or diff chunk to
+file under "Working copy changes" to open the file, or on a diff line to open
+its file at that line (in `change.majj`, where that line is now, following the
+changes made to the file since), `tab` on a file or diff chunk to
 show or hide it (also in `change.majj`) or on `(elided revisions)` in the graph
 to show those changes (and on one of them to hide them again), `space` on a
 file, chunk, or changed line to toggle its selection (`[ ]` / `[◐]` / `[●]`),

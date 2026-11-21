@@ -28,3 +28,10 @@ run = "cd repo && keys find Alpha enter find '+3' enter find b.txt enter | majj 
 
 [steps.expected]
 stdout-contains = ["b.txt isn't in the working copy", "a.txt:12\na.txt:3\n"]
+
+# In the change view, a line goes to where it is now in the working copy.
+[[steps]]
+run = "cd repo && { seq 3 | sed s/^/x/; seq 12; } > a.txt && keys find Alpha enter find '+5' enter | majj > /dev/null && tail -1 ../visits"
+
+[steps.expected]
+stdout = "a.txt:8\n"

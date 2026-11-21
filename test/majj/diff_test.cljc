@@ -269,3 +269,34 @@ index 1111111111..2222222222 100644
     ;; With no new lines, a chunk is where they were removed from.
     (is (= 21 (diff/new-line-number file 1)))
     (is (= 21 (diff/new-line-number file 1 1)))))
+
+(deftest follow-line-maps-old-lines-to-where-they-are-in-the-new-file
+  (let [[file] (parse "diff --git a/f b/f
+--- a/f
++++ b/f
+@@ -2,0 +3 @@
++new
+@@ -5,5 +6,3 @@
+ five
+-six
+-seven
++SEVEN
+ eight
+-nine
+@@ -20,2 +18,0 @@
+-twenty
+-twenty-one
+")]
+    ;; Lines before any chunk stay where they were.
+    (is (= [1 2] (map #(diff/follow-line file %) [1 2])))
+    ;; Lines after an inserted one move down past it.
+    (is (= [4 5 6] (map #(diff/follow-line file %) [3 4 5])))
+    ;; A changed or removed line goes to where it was, which the next new
+    ;; line now has.
+    (is (= [7 7 8 9] (map #(diff/follow-line file %) [6 7 8 9])))
+    ;; Lines after removed ones move up.
+    (is (= [9 18] (map #(diff/follow-line file %) [10 19])))
+    ;; With no new lines, removed lines go to the line after them.
+    (is (= [19 19 19] (map #(diff/follow-line file %) [20 21 22])))
+    ;; Without a diff, the file hasn't changed.
+    (is (= 4 (diff/follow-line nil 4)))))

@@ -268,10 +268,15 @@
                                    (status-view/location-at view line)
                                    (change-view/location-at view line))]
                     (if location
-                      ;; A diff line opens its file at that line.
-                      (let [uri (.file vscode/Uri (path/join root (:path location)))
-                            position (vscode/Position. (dec (:line location)) 0)]
-                        (-> (p/let [_ (.stat fs/promises (.-fsPath uri))]
+                      ;; A diff line opens its file at that line, or for an
+                      ;; older change, where that line is now.
+                      (let [uri (.file vscode/Uri (path/join root (:path location)))]
+                        (-> (p/let [_ (.stat fs/promises (.-fsPath uri))
+                                    line (if (= :change (:kind view))
+                                           (jj/working-copy-line root (change-view/change view)
+                                                                 (:path location) (:line location))
+                                           (:line location))
+                                    position (vscode/Position. (dec line) 0)]
                               (.showTextDocument vscode/window uri
                                                  #js {:selection (vscode/Range. position position)
                                                       :viewColumn (other-column)}))

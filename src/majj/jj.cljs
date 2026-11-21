@@ -8,9 +8,11 @@
    [clojure.string :as str]
    [majj.async :as async]
    [majj.config :as config]
+   [majj.diff :as diff]
    [majj.error :as error]
    [majj.jj-args :as jj-args]
    [majj.status :as status]
+   [majj.util :as util]
    [promesa.core :as p]))
 
 (defn run-jj
@@ -169,6 +171,14 @@
 
 (defn undo [cwd]
   (run-jj cwd ["undo"]))
+
+(defn working-copy-line
+  "The line of `file` in the working copy that line `line` of it in `change`
+  is now (see majj.diff/follow-line), or `line` if jj can't tell."
+  [cwd change file line]
+  (-> (p/let [out (run-jj cwd (jj-args/diff-to-working-copy-args change file))]
+        (diff/follow-line (first (diff/parse-files (util/lines out))) line))
+      (p/catch (constantly line))))
 
 (defn repo-dir
   "The repo directory shared by all workspaces of the repository. In the

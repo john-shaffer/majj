@@ -32,6 +32,12 @@
   [file]
   (str "root-file:" (quote-string file)))
 
+(defn diff-to-working-copy-args
+  "`jj diff` arguments for how `file` changed from `change` to the working
+  copy."
+  [change file]
+  ["diff" "--git" "--from" change "--to" "@" "--" (fileset file)])
+
 (def ^:private rebase-source-flags
   #{"-b" "--branch" "-r" "--revision" "-s" "--source"})
 

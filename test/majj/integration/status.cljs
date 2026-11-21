@@ -222,7 +222,7 @@
                      [(.. editor -document -uri -fsPath) (.. editor -selection -active -line)]))]
       (p/do
         (h/set-config "autoRefresh.mode" "off")
-        (h/write-file "b.txt" "b1\nb2\nb3\n")
+        (h/write-file "b.txt" "b0\nb\nb2\n")
         (h/try-finally
           #(p/do
              ;; A working copy diff line in the status view.
@@ -232,15 +232,16 @@
              (command "majj.toggleFold")
              (wait-for "b.txt's diff" (fn [] (includes? "[ ] +b2")))
              (visit-at (util/index-of (status-lines) "[ ] +b2"))
-             (is= [file-path 1] (opened))
+             (is= [file-path 2] (opened))
              ;; A diff line and a file line in change.majj.
              (command "majj.status")
              (visit-at (second-change-line))
              (let [change (.-document (h/active-editor))]
                (p/do
                  (wait-for "the change" (fn [] (str/includes? (.getText change) "+b")))
+                 ;; The change's line is where the working copy has it now.
                  (visit-at (util/index-of (h/text-lines change) "+b"))
-                 (is= [file-path 0] (opened))
+                 (is= [file-path 1] (opened))
                  (.showTextDocument vscode/window change)
                  (visit-at (util/find-index (fn [l] (str/starts-with? l "new file   b.txt"))
                                             (h/text-lines change)))

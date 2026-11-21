@@ -345,6 +345,47 @@
                                       (str/starts-with? plain "+")))
                                (take (or line-index 0) (:lines chunk)))))))))
 
+(defn- chunk-range
+  "The first line and number of lines of one side of a chunk, from the start
+  and count in its header. A side with no lines starts after the line its
+  start names."
+  [start n]
+  (let [start (util/parse-int start)
+        n (if n (util/parse-int n) 1)]
+    [(if (zero? n) (inc start) start) n]))
+
+(defn- follow-line-in-chunk
+  "The line of the new file that `line` of the old file is, in `chunk`,
+  whose sides start at lines `old` and `new`."
+  [chunk line old new]
+  (loop [[l & more] (:lines chunk)
+         old old
+         new new]
+    (let [c (some-> l ansi/strip-ansi first)
+          old-side? (contains? #{\space \-} c)]
+      (if (or (nil? c) (and old-side? (= old line)))
+        new
+        (recur more
+               (cond-> old old-side? inc)
+               (cond-> new (contains? #{\space \+} c) inc))))))
+
+(defn follow-line
+  "The 1-based line of the new file of `file`, a file diff, that line `line`
+  of its old file is now. A changed or removed line goes to where it was,
+  which the next new line now has. With no diff, the line is unchanged."
+  [file line]
+  (loop [[chunk & more] (:chunks file)
+         delta 0]
+    (if-let [[_ old-start old-n new-start new-n]
+             (some->> chunk :header ansi/strip-ansi (re-find hunk-header-re))]
+      (let [[old-start old-n] (chunk-range old-start old-n)
+            [new-start new-n] (chunk-range new-start new-n)]
+        (cond
+          (< line old-start) (+ line delta)
+          (< line (+ old-start old-n)) (follow-line-in-chunk chunk line old-start new-start)
+          :else (recur more (- (+ new-start new-n) (+ old-start old-n)))))
+      (+ line delta))))
+
 (defn- chunk-replacement
   "The lines of the new file that `chunk` stands for, with the changed lines
   in `selected` reverted."

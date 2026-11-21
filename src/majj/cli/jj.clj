@@ -3,9 +3,11 @@
   (:require
    [clojure.java.io :as io]
    [clojure.string :as str]
+   [majj.diff :as diff]
    [majj.error :as error]
    [majj.jj-args :as jj-args]
-   [majj.status :as status])
+   [majj.status :as status]
+   [majj.util :as util])
   (:import
    (java.nio.file Files)
    (java.nio.file.attribute FileAttribute)))
@@ -51,6 +53,15 @@
   "See majj.status/graph-revset."
   [root recent-changes]
   (status/graph-revset (config-get root "revsets.log") recent-changes))
+
+(defn working-copy-line
+  "The line of `file` in the working copy that line `line` of it in `change`
+  is now (see majj.diff/follow-line), or `line` if jj can't tell."
+  [cwd change file line]
+  (try
+    (let [out (run-jj cwd (jj-args/diff-to-working-copy-args change file))]
+      (diff/follow-line (first (diff/parse-files (util/lines out))) line))
+    (catch Exception _ line)))
 
 (defn with-selection
   "Calls `run` with the arguments that limit a jj command to `selection` (see
