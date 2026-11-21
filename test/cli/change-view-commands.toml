@@ -1,0 +1,50 @@
+name = "S, n, d, k and - e in the change view act on the change it shows"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EDITOR = "sh ${TACT_WORK_DIR}/edit.sh"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[setup.files."edit.sh"]
+content = '''
+printf 'Renamed\n' > "$1"
+'''
+
+[[steps]]
+run = "jj git init repo && cd repo && echo a > a.txt && jj commit -m 'Alpha' && echo b > b.txt && jj commit -m 'Beta' && echo c > c.txt"
+
+[[steps]]
+run = "cd repo && keys find Alpha enter S | majj > /dev/null && jj file show -r 'description(substring:Alpha)' c.txt && jj log --no-graph -r @ -T empty"
+
+[steps.expected]
+stdout = "c\ntrue"
+
+[[steps]]
+run = "cd repo && keys find Alpha enter n | majj > /dev/null && jj log --no-graph -r @- -T description"
+
+[steps.expected]
+stdout = "Alpha\n"
+
+[[steps]]
+run = "cd repo && keys find Beta enter - e e | majj > /dev/null && jj log --no-graph -r @ -T description"
+
+[steps.expected]
+stdout = "Beta\n"
+
+[[steps]]
+run = "cd repo && keys find Alpha enter d | majj > /dev/null && jj log --no-graph -r 'root()+' -T description"
+
+[steps.expected]
+stdout = "Renamed\n"
+
+# k abandons the change, and the view says it's gone.
+[[steps]]
+run = "cd repo && keys find Beta enter k | majj && jj log --no-graph -r 'description(substring:Beta)' -T description"
+
+[steps.expected]
+stdout-contains = "doesn't exist"

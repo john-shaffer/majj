@@ -141,10 +141,22 @@
   (get-in (top-view app) [:status k (cursor app)]))
 
 (defn- change-at-point
-  "The change on the cursor's line, if any."
+  "The change on the cursor's line, if any. Every line of the change view is
+  on the change it shows."
   [app]
-  (when (= :status (:kind (top-view app)))
-    (status-at app :changes)))
+  (let [{:keys [change kind]} (top-view app)]
+    (case kind
+      :change change
+      :status (status-at app :changes)
+      nil)))
+
+(defn- discarded-at-point
+  "The changed lines on the cursor's line (see
+  majj.status/discarded-lines-in). The change view has none."
+  [app]
+  (let [{:keys [cursor kind status]} (top-view app)]
+    (when (= :status kind)
+      (status/discarded-lines-in status cursor cursor))))
 
 (defn- points
   "The lines that `[` and `]` move between: the first line of each change,
@@ -228,9 +240,13 @@
   [app label on-submit]
   (assoc app :prompt {:label label :on-submit on-submit :text ""}))
 
-(defn- selection [{:keys [root] :as app} mode]
+(defn- selection
+  "The selected working copy changes (see majj.cli.working-copy/selection),
+  or nil if there are none, as in the change view."
+  [{:keys [root] :as app} mode]
   (let [view (top-view app)]
-    (working-copy/selection root (:status view) (get-in view [:state :selected]) mode)))
+    (when (= :status (:kind view))
+      (working-copy/selection root (:status view) (get-in view [:state :selected]) mode))))
 
 (defn- clear-selection [app]
   (update-top app assoc-in [:state :selected] {}))
@@ -247,6 +263,16 @@
   "A command that runs `(f app root)` in the status view."
   [f]
   (view-command #{:status} f))
+
+(def ^:private change-views
+  "The kinds of view with a change at point."
+  #{:change :status})
+
+(defn- change-command
+  "A command that runs `(f app root)` on the change at point in the status
+  view, or on the change the change view shows."
+  [f]
+  (view-command change-views f))
 
 (defn- open-file
   "Opens the working copy file at `rel-path` at `line` in the editor."
@@ -354,7 +380,7 @@
   [app root]
   (let [wc-file (status-at app :files)
         view (top-view app)
-        by-file (status/discarded-lines-in (:status view) (:cursor view) (:cursor view))
+        by-file (discarded-at-point app)
         restore #(jj/run-jj root (into ["restore" "--"] (map jj-args/fileset) %))]
     (cond
       wc-file (restore (:restore-paths wc-file))
@@ -370,7 +396,7 @@
   (let [view (top-view app)
         sel (selection app :discard)
         wc-file (status-at app :files)
-        by-file (status/discarded-lines-in (:status view) (:cursor view) (:cursor view))
+        by-file (discarded-at-point app)
         restore-changes (fn [sel] (jj/with-selection sel #(jj/run-jj root (into ["restore"] %))))]
     (cond
       sel (do (restore-changes sel) clear-selection)
@@ -398,13 +424,13 @@
                              %)))
     clear-selection))
 
-(defn- prompted-status-command
-  "A status command that asks for input with `(label revision)` first, where
+(defn- prompted-change-command
+  "A change command that asks for input with `(label revision)` first, where
   `revision` is the change at point or `@`, then runs `(f root revision
   input)` unless the input is empty."
   [label f]
   (fn [app]
-    (if (= :status (:kind (top-view app)))
+    (if (change-views (:kind (top-view app)))
       (let [revision (or (change-at-point app) "@")]
         (prompt app (label revision)
                 (fn [app input]
@@ -419,7 +445,7 @@
   (subs change 0 (min 8 (count change))))
 
 (defn- open-new-menu [app]
-  (if (= :status (:kind (top-view app)))
+  (if (change-views (:kind (top-view app)))
     (let [change (change-at-point app)]
       (assoc app :menu {:key "n"
                         :options (new-options/default-options
@@ -430,7 +456,7 @@
 
 (defn- open-command-menu [key]
   (fn [app]
-    (if (= :status (:kind (top-view app)))
+    (if (change-views (:kind (top-view app)))
       (assoc app :menu {:key key :options {:ignore-immutable? false}})
       app)))
 
@@ -457,14 +483,14 @@
   (let [n-entries (count (menus/entries (shown-menu app)))]
     (update-in app [:menu :cursor] #(mod (cond % (+ % n) (pos? n) 0 :else -1) n-entries))))
 
-(declare status-commands)
+(declare change-commands)
 
 (defn- choose-command-menu-entry [app id]
   (let [{:keys [key options]} (:menu app)]
     (case id
       :help (push-view app {:command (:command (menus/command-menus key)) :kind :jj-help})
       :ignore-immutable (update-in app [:menu :options :ignore-immutable?] not)
-      :run ((status-commands key) (-> app
+      :run ((change-commands key) (-> app
                                       (dissoc :menu)
                                       (assoc :global-args (menus/global-args options))))
       app)))
@@ -547,25 +573,28 @@
    "[" #(move-to-point % :previous)
    "]" #(move-to-point % :next)})
 
-(def ^:private status-commands
-  {"S" (status-command squash)
-   "X" (status-command restore-at-point)
-   "a" (status-command (fn [app root] (jj/run-jj root ["absorb" "--from" (or (change-at-point app) "@")])))
-   "b" (prompted-status-command #(str "Set bookmark on " % ": ")
+(def ^:private change-commands
+  "The commands on the change at point, in the status and change views."
+  {"S" (change-command squash)
+   "X" (change-command restore-at-point)
+   "a" (change-command (fn [app root] (jj/run-jj root ["absorb" "--from" (or (change-at-point app) "@")])))
+   "b" (prompted-change-command #(str "Set bookmark on " % ": ")
                                 (fn [root revision name]
                                   (jj/run-jj root ["bookmark" "set" "--allow-backwards" "-r" revision "--" name])))
-   "c" (status-command commit)
-   "d" (status-command describe)
-   "e" (status-command (fn [app root]
+   "d" (change-command describe)
+   "e" (change-command (fn [app root]
                          (if-let [change (change-at-point app)]
                            (jj/run-jj root ["edit" change])
                            false)))
-   "k" (status-command discard)
-   "n" (status-command (fn [app root] (jj/run-jj root ["new" (or (change-at-point app) "@")])))
-   "r" (prompted-status-command #(str "Rebase " % " onto: ")
+   "k" (change-command discard)
+   "n" (change-command (fn [app root] (jj/run-jj root ["new" (or (change-at-point app) "@")])))
+   "r" (prompted-change-command #(str "Rebase " % " onto: ")
                                 (fn [root source input]
                                   (let [args (jj-args/rebase-args source input)]
-                                    (when (seq args) (jj/run-jj root args)))))
+                                    (when (seq args) (jj/run-jj root args)))))})
+
+(def ^:private status-commands
+  {"c" (status-command commit)
    "s" (status-command split)
    "space" toggle-select})
 
@@ -596,7 +625,8 @@
                         (f (dissoc app :prefix))
                         (message (dissoc app :prefix) (str (:prefix app) " " key " is undefined"))))
       (contains? prefix-commands key) (assoc app :prefix key)
-      :else (if-let [f (or (when (= :status kind) (status-commands key))
+      :else (if-let [f (or (when (change-views kind) (change-commands key))
+                           (when (= :status kind) (status-commands key))
                            (common-commands key))]
               (f app)
               app))))
