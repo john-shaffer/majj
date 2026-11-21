@@ -704,27 +704,31 @@
 
 (deftest* "k on a selection of working copy files discards them all, and jj undo brings them back"
   (fn []
-    (p/do
-      (h/set-config "autoRefresh.mode" "off")
-      (h/write-file "range-1.txt" "1\n")
-      (h/write-file "range-2.txt" "2\n")
-      (h/try-finally
-        #(p/do
-           (command "majj.status")
-           (wait-for "the new files" (fn [] (includes? "[ ] A range-2.txt")))
-           (h/select! (h/active-editor) (h/line-index "[ ] A range-1.txt") (h/line-index "[ ] A range-2.txt"))
-           (command "majj.discard")
-           (wait-for "the files to be discarded" (fn [] (not (includes? "range-"))))
-           (ok (not (fs/existsSync (h/repo-path "range-1.txt"))))
-           (ok (not (fs/existsSync (h/repo-path "range-2.txt"))))
-           (command "majj.undo")
-           (is= "1\n" (h/read-file "range-1.txt"))
-           (is= "2\n" (h/read-file "range-2.txt")))
-        #(p/do
-           (fs/rmSync (h/repo-path "range-1.txt") #js {:force true})
-           (fs/rmSync (h/repo-path "range-2.txt") #js {:force true})
-           (command "majj.refresh")
-           (wait-for "files removed" (fn [] (not (includes? "range-")))))))))
+    (let [saved (h/saved-op)]
+      (p/do
+        (h/set-config "autoRefresh.mode" "off")
+        (h/write-file "range-1.txt" "1\n")
+        (h/write-file "range-2.txt" "2\n")
+        (h/try-finally
+          #(p/do
+             (command "majj.status")
+             (wait-for "the new files" (fn [] (includes? "[ ] A range-2.txt")))
+             (h/select! (h/active-editor) (h/line-index "[ ] A range-1.txt") (h/line-index "[ ] A range-2.txt"))
+             (command "majj.discard")
+             (wait-for "the files to be discarded" (fn [] (not (includes? "range-"))))
+             (ok (not (fs/existsSync (h/repo-path "range-1.txt"))))
+             (ok (not (fs/existsSync (h/repo-path "range-2.txt"))))
+             (command "majj.undo")
+             (is= "1\n" (h/read-file "range-1.txt"))
+             (is= "2\n" (h/read-file "range-2.txt")))
+          ;; Removing the files and snapshotting would, within the same
+          ;; second, make the very commit that discarding them did, which jj
+          ;; refuses as already existing. Restoring the operation removes them
+          ;; without a new commit.
+          #(p/do
+             (restore-op saved)
+             (command "majj.refresh")
+             (wait-for "files removed" (fn [] (not (includes? "range-"))))))))))
 
 (deftest* "k on a selection of changes in status.majj abandons them all"
   (fn []
