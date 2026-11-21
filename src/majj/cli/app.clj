@@ -23,6 +23,7 @@
    [majj.error :as error]
    [majj.help :as help]
    [majj.jj-args :as jj-args]
+   [majj.menus :as menus]
    [majj.new-options :as new-options]
    [majj.status :as status]
    [majj.util :as util]))
@@ -69,6 +70,13 @@
     (format-show (assoc view :raw-show (jj/run-jj root ["show" "--git" (:change view)] {:color? true})))
     (catch Exception e
       (assoc view :raw-show nil :show {} :text (ansi/build (error/append-error ansi/builder e))))))
+
+(defmethod render-view :jj-help [root view]
+  (try
+    (assoc view :text (ansi/build (ansi/append-ansi ansi/builder
+                                                    (jj/run-jj root ["help" (:command view)] {:color? true}))))
+    (catch Exception e
+      (assoc view :text (ansi/build (error/append-error ansi/builder e))))))
 
 (def ^:private keymap
   "The keys of commands that majj.help describes, as it expects them."
@@ -420,29 +428,34 @@
 
 (defn- menu-key [app key]
   (let [options (:menu app)]
-    (case key
-      ("escape" "q" "ctrl+g") (dissoc app :menu)
-      ("o" "r") (menu-revision-prompt app "Parent revset: " new-options/toggle-parent)
-      "A" (menu-revision-prompt app "Insert after revset: " #(update %1 :after new-options/toggle-revision %2))
-      "B" (menu-revision-prompt app "Insert before revset: " #(update %1 :before new-options/toggle-revision %2))
-      "e" (update-in app [:menu :edit?] not)
-      "m" (prompt app "Message: " (fn [app input]
-                                    (assoc-in app [:menu :message] (when-not (str/blank? input) input))))
-      "n" (run-command (dissoc app :menu) #(jj/run-jj (:root %) (new-options/new-args options)))
-      app)))
+    (if (#{"escape" "q" "ctrl+g"} key)
+      (dissoc app :menu)
+      (case (:id (menus/entry-for-key (menus/new-menu options) key))
+        :after (menu-revision-prompt app "Insert after revset: " #(update %1 :after new-options/toggle-revision %2))
+        :before (menu-revision-prompt app "Insert before revset: " #(update %1 :before new-options/toggle-revision %2))
+        :edit (update-in app [:menu :edit?] not)
+        :help (push-view app {:command "new" :kind :jj-help})
+        :message (prompt app "Message: " (fn [app input]
+                                           (assoc-in app [:menu :message] (when-not (str/blank? input) input))))
+        :parents (menu-revision-prompt app "Parent revset: " new-options/toggle-parent)
+        :run (run-command (dissoc app :menu) #(jj/run-jj (:root %) (new-options/new-args options)))
+        app))))
 
 (defn- menu-lines
-  "The lines describing the new menu's options."
-  [{:keys [after before edit? message parents] :as options}]
-  (let [labels #(str/join ", " (map :label %))
-        unused? (new-options/parents-unused? options)]
-    ["jj new"
-     (str " o  parents        " (labels parents) (when unused? " (unused with -A or -B)"))
-     (str " A  insert after   " (labels after))
-     (str " B  insert before  " (labels before))
-     (str " m  message        " (or message ""))
-     (str " e  edit           " (if edit? "yes" "no (--no-edit)"))
-     " n  create the change    q  close"]))
+  "The lines describing `menu` (see majj.menus), and how to close it."
+  [{:keys [sections title]}]
+  (let [entries (mapcat :entries sections)
+        key-width (apply max (map #(count (str/join " " (:keys %))) entries))
+        description-width (apply max 0 (map #(count (:description %)) (filter :value entries)))
+        line (fn [keys text] (str/trimr (str " " (util/pad-end (str/join " " keys) key-width) "  " text)))]
+    (-> [title]
+        (into (mapcat (fn [{:keys [entries title]}]
+                        (cons title (for [{:keys [description keys value]} entries]
+                                      (line keys (if value
+                                                   (str (util/pad-end description description-width) "  " value)
+                                                   description)))))
+                      sections))
+        (conj (line ["q"] "Close")))))
 
 ;;; Keys
 
@@ -540,7 +553,7 @@
   "The lines below the view: the menu, if open, and a line for the prompt or
   message."
   [app]
-  (conj (if (:menu app) (menu-lines (:menu app)) [])
+  (conj (if (:menu app) (menu-lines (menus/new-menu (:menu app))) [])
         (cond
           (:prompt app) (str (get-in app [:prompt :label]) (get-in app [:prompt :text]))
           (:prefix app) (:prefix app)

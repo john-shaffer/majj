@@ -16,7 +16,7 @@ run = "jj git init repo && cd repo && jj describe -m 'First'"
 run = "cd repo && keys - n m type Second enter e | majj"
 
 [steps.expected]
-stdout-contains = ["jj new\n", " m  message        Second\n", " e  edit           no (--no-edit)\n"]
+stdout-contains = ["jj new\n", " m    Message              Second\n", " e    Edit the new change  off (--no-edit)\n"]
 
 [[steps]]
 run = "cd repo && keys - n m type Second enter e n | majj > /dev/null && jj log --no-graph -r 'children(@)' -T description && jj log --no-graph -r @ -T description"
@@ -29,14 +29,24 @@ stdout = "Second\nFirst\n"
 run = "cd repo && keys - n A type @ enter B type 'root()+' enter | majj"
 
 [steps.expected]
-stdout-contains = [" A  insert after   @\n", " B  insert before  root()+\n"]
-stdout-matches = '(?m)^ o  parents        \w+ \(unused with -A or -B\)$'
+stdout-contains = [
+  " o r  Parents              (not used with -A or -B)\n",
+  " A    Insert after         @\n",
+  " B    Insert before        root()+\n",
+]
 
 [[steps]]
 run = "cd repo && keys - n o type 'root()' enter m type Third enter n | majj > /dev/null && jj log --no-graph -r 'root()+' -T 'description ++ \"|\"'"
 
 [steps.expected]
 stdout-contains = "Third\n|"
+
+# h shows jj's help for jj new.
+[[steps]]
+run = "cd repo && keys - n h | majj"
+
+[steps.expected]
+stdout-contains = ["Create a new, empty change", "jj new\n"]
 
 [[steps]]
 run = "cd repo && keys - n q | majj"

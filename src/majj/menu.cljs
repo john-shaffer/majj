@@ -4,6 +4,7 @@
   (:require
    ["vscode" :as vscode]
    [clojure.string :as str]
+   [majj.menus :as menus]
    [majj.prompt :as prompt]
    [promesa.core :as p]))
 
@@ -20,17 +21,14 @@
             sections)))
 
 (defn show-menu
-  "Shows a menu where typing an entry's key, or enter on it, chooses it.
-  `sections` are maps of :title and :entries, each a map of :keys that choose
-  it, its :description, and the current :value of an option, if any.
-  Resolves with the entry's first key, or nil if the menu is closed with
-  escape or `q`."
-  [title sections]
+  "Shows `menu` (see majj.menus), where typing an entry's key, or enter on
+  it, chooses it. Resolves with the entry's :id, or nil if the menu is closed
+  with escape or `q`."
+  [{:keys [sections title] :as menu}]
   (p/create
     (fn [resolve _]
       (let [settled? (atom false)
             ^js quick-pick (.createQuickPick vscode/window)
-            entries (mapcat :entries sections)
             close (atom nil)
             subscriptions (atom [])
             finish (fn [k]
@@ -40,8 +38,8 @@
                        (.hide quick-pick)
                        (resolve k)))
             choose (fn [input]
-                     (if-let [entry (first (filter #(some #{input} (:keys %)) entries))]
-                       (finish (first (:keys entry)))
+                     (if-let [entry (menus/entry-for-key menu input)]
+                       (finish (:id entry))
                        (when (= "q" input)
                          (finish nil))))]
         (set! (.-title quick-pick) title)
@@ -57,7 +55,7 @@
                  (.onDidAccept quick-pick
                                (fn []
                                  (when-let [entry (some-> (first (.-activeItems quick-pick)) .-entry)]
-                                   (finish (first (:keys entry))))))
+                                   (finish (:id entry)))))
                  (.onDidHide quick-pick
                              (fn []
                                (doseq [^js s @subscriptions]

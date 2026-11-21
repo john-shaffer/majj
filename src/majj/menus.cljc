@@ -1,0 +1,46 @@
+(ns majj.menus
+  "The menus that `-` and a command's key open to set the command's
+  arguments before running it, like magit's transient menus.
+
+  A menu is a :title and :sections, each a map of :title and :entries. An
+  entry is a map of its :id, the :keys that choose it, its :description,
+  and the current :value of an option, if any."
+  (:require
+   [clojure.string :as str]
+   [majj.new-options :as new-options]))
+
+(defn- labels [revisions]
+  (str/join ", " (map :label revisions)))
+
+(defn- help-entry [command]
+  {:description (str "Show help for jj " command) :id :help :keys ["h" "?"]})
+
+(defn new-menu
+  "The jj new menu for `options` (see majj.new-options)."
+  [options]
+  {:sections [{:entries [{:description "Parents"
+                          :id :parents
+                          :keys ["o" "r"]
+                          :value (if (new-options/parents-unused? options)
+                                   "(not used with -A or -B)"
+                                   (labels (:parents options)))}
+                         {:description "Message" :id :message :keys ["m"] :value (or (:message options) "")}
+                         {:description "Edit the new change"
+                          :id :edit
+                          :keys ["e"]
+                          :value (if (:edit? options) "on" "off (--no-edit)")}
+                         {:description "Insert after" :id :after :keys ["A"] :value (labels (:after options))}
+                         {:description "Insert before" :id :before :keys ["B"] :value (labels (:before options))}]
+               :title "Arguments"}
+              {:entries [{:description "Create the new change" :id :run :keys ["n"]}
+                         (help-entry "new")]
+               :title "Actions"}]
+   :title "jj new"})
+
+(defn entry-for-key
+  "The entry of `menu` that `key` chooses, if any."
+  [menu key]
+  (first (for [section (:sections menu)
+               entry (:entries section)
+               :when (some #{key} (:keys entry))]
+           entry)))
