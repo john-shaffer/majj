@@ -42,7 +42,7 @@
 ;; similar header lines.
 (def ^:private symlink-mode-re
   #"^(new file mode|deleted file mode|old mode|new mode|index \S+) 120000$")
-(def ^:private hunk-header-re #"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+(def ^:private hunk-header-re #"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 (defn- display-path [{:keys [from path]}]
   (if from (str from " -> " path) path))
@@ -332,8 +332,8 @@
   ([file chunk-index] (new-line-number file chunk-index 0))
   ([file chunk-index line-index]
    (let [chunk (get-in file [:chunks chunk-index])
-         [_ start new-count] (when chunk
-                               (re-find hunk-header-re (ansi/strip-ansi (:header chunk))))]
+         [_ _ _ start new-count] (when chunk
+                                   (re-find hunk-header-re (ansi/strip-ansi (:header chunk))))]
      (cond
        (nil? start) 1
        ;; A chunk that only removes lines starts at the line before the
@@ -379,9 +379,9 @@
        (reduce (fn [file-lines chunk-index]
                  (let [chunk (get-in file [:chunks chunk-index])
                        selected (get discarded chunk-index)
-                       [_ start new-count] (when chunk
-                                             (re-find hunk-header-re
-                                                      (ansi/strip-ansi (:header chunk))))]
+                       [_ _ _ start new-count] (when chunk
+                                                 (re-find hunk-header-re
+                                                          (ansi/strip-ansi (:header chunk))))]
                    (if (or (nil? start) (nil? selected))
                      file-lines
                      (let [start (util/parse-int start)
