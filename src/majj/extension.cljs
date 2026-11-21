@@ -132,17 +132,22 @@
     (when (and view (or (empty? kinds) (some #{(:kind view)} kinds)))
       [editor view])))
 
-(defn- status-command
-  "A command on the status view in the active editor, `(run view editor)`.
-  The view is refreshed after it unless it resolves to false, and errors are
-  shown to the user."
-  [run]
+(defn- view-command
+  "A command on the view in the active editor, if it has one of `kinds`,
+  `(run view editor)`. The view is refreshed after it unless it resolves to
+  false, and errors are shown to the user."
+  [kinds run]
   (fn []
-    (when-let [[editor view] (active-editor-view :status)]
+    (when-let [[editor view] (apply active-editor-view kinds)]
       (-> (p/let [result (run view editor)]
             (when (not= false result)
               (view/refresh view)))
           (p/catch show-error)))))
+
+(defn- status-command
+  "A command on the status view in the active editor (see view-command)."
+  [run]
+  (view-command [:status] run))
 
 (defn- show-jj-help [root command]
   (show-view (help-view/jj-help-uri-for root command) true (other-column) true))
