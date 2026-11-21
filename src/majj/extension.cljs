@@ -5,12 +5,14 @@
    ["vscode" :as vscode]
    [clojure.string :as str]
    [majj.change-view :as change-view]
+   [majj.command-menu :as command-menu]
    [majj.decorations :as decorations]
    [majj.description-editor :as description-editor]
    [majj.diff :as diff]
    [majj.error :as error]
    [majj.help-view :as help-view]
    [majj.jj :as jj]
+   [majj.menus :as menus]
    [majj.new-menu :as new-menu]
    [majj.prompt :as prompt]
    [majj.status-view :as status-view]
@@ -141,6 +143,28 @@
             (when (not= false result)
               (view/refresh view)))
           (p/catch show-error)))))
+
+(defn- show-jj-help [root command]
+  (show-view (help-view/jj-help-uri-for root command) true (other-column) true))
+
+(defn- plain-command
+  "A status command for `(run view editor opts)`, the options that its menu
+  sets, that runs it with none."
+  [run]
+  (status-command #(run %1 %2 {})))
+
+(defn- menu-command
+  "A status command that shows the menu of the command with `key` (see
+  majj.menus/command-menus), then runs `(run view editor opts)` with the
+  options set there."
+  [key run]
+  (status-command
+    (fn [{:keys [root] :as view} editor]
+      (p/let [options (command-menu/command-menu
+                        key #(show-jj-help root (:command (menus/command-menus key))))]
+        (if options
+          (run view editor {:global-args (menus/global-args options)})
+          false)))))
 
 (defn- line-at-point [^js editor]
   (.. editor -selection -active -line))
@@ -301,9 +325,8 @@
                              (if (seq changes)
                                (jj/abandon (:root view) changes)
                                false))))
-        absorb-at-point (status-command
-                          (fn [view editor]
-                            (jj/absorb (:root view) (or (change-at-point view editor) "@"))))
+        absorb-at-point (fn [view editor opts]
+                          (jj/absorb (:root view) (or (change-at-point view editor) "@") opts))
         bookmark-at-point (status-command
                             (fn [view editor]
                               (let [revision (or (change-at-point view editor) "@")]
@@ -325,41 +348,38 @@
                                     (status-view/clear-selection! view)
                                     (do (status-message "Commit canceled.")
                                         false)))))
-        describe-at-point (status-command
-                            (fn [view editor]
-                              (let [revision (or (change-at-point view editor) "@")]
-                                ;; Unlike for a commit, clearing a description on
-                                ;; purpose is a reasonable edit.
-                                (p/let [described? (description-editor/run-with-editor
-                                                     description-editor (:root view)
-                                                     ["describe" revision] {:allow-empty? true})]
-                                  (when-not described?
-                                    (status-message "Describe canceled.")
-                                    false)))))
+        describe-at-point (fn [view editor opts]
+                            (let [revision (or (change-at-point view editor) "@")]
+                              ;; Unlike for a commit, clearing a description on
+                              ;; purpose is a reasonable edit.
+                              (p/let [described? (description-editor/run-with-editor
+                                                   description-editor (:root view)
+                                                   ["describe" revision] (assoc opts :allow-empty? true))]
+                                (when-not described?
+                                  (status-message "Describe canceled.")
+                                  false))))
         ;; Discards the working copy changes at point or in the selection, or
         ;; else abandons the changes there. jj undo can reverse either, so
         ;; unlike with git there's no confirmation.
-        discard (status-command
-                  (fn [{:keys [root] :as view} editor]
-                    (let [{:keys [end start] :as lines} (selection-lines editor)
-                          {:keys [by-file files]} (discarded-in view lines)
-                          changes (status-view/changes-in view start end)]
-                      (cond
-                        (seq files) (p/let [selection (discard-selection view files by-file)]
-                                      (jj/restore-changes root selection))
-                        ;; Snapshots on both sides make the edit its own jj
-                        ;; operation, which jj undo can undo.
-                        (seq by-file) (p/do
-                                        (jj/snapshot root)
-                                        (discard-lines! view by-file)
-                                        (jj/snapshot root))
-                        (seq changes) (jj/abandon root changes)
-                        :else false))))
-        edit-change (status-command
-                      (fn [view editor]
-                        (if-let [change (change-at-point view editor)]
-                          (jj/edit (:root view) change)
-                          false)))
+        discard (fn [{:keys [root] :as view} editor opts]
+                  (let [{:keys [end start] :as lines} (selection-lines editor)
+                        {:keys [by-file files]} (discarded-in view lines)
+                        changes (status-view/changes-in view start end)]
+                    (cond
+                      (seq files) (p/let [selection (discard-selection view files by-file)]
+                                    (jj/restore-changes root selection opts))
+                      ;; Snapshots on both sides make the edit its own jj
+                      ;; operation, which jj undo can undo.
+                      (seq by-file) (p/do
+                                      (jj/snapshot root)
+                                      (discard-lines! view by-file)
+                                      (jj/snapshot root))
+                      (seq changes) (jj/abandon root changes opts)
+                      :else false)))
+        edit-change (fn [view editor opts]
+                      (if-let [change (change-at-point view editor)]
+                        (jj/edit (:root view) change opts)
+                        false))
         split-selected (status-command
                          (fn [view _]
                            (p/let [selection (build-selected-changes view)]
@@ -367,15 +387,14 @@
                                (p/do (jj/split (:root view) selection)
                                      (status-view/clear-selection! view))
                                false))))
-        squash-selected (status-command
-                          (fn [{:keys [root] :as view} editor]
-                            ;; Into the change at point, unless that's the
-                            ;; working copy itself.
-                            (let [change (change-at-point view editor)]
-                              (p/let [[working-copy] (if change (jj/entry-ids root "@") [])
-                                      selection (build-selected-changes view)]
-                                (jj/squash root selection (when (not= change working-copy) change))
-                                (status-view/clear-selection! view)))))
+        squash-selected (fn [{:keys [root] :as view} editor opts]
+                          ;; Into the change at point, unless that's the
+                          ;; working copy itself.
+                          (let [change (change-at-point view editor)]
+                            (p/let [[working-copy] (if change (jj/entry-ids root "@") [])
+                                    selection (build-selected-changes view)]
+                              (jj/squash root selection (when (not= change working-copy) change) opts)
+                              (status-view/clear-selection! view))))
         new-on-change (status-command
                         (fn [view editor]
                           (jj/new-change (:root view) (or (change-at-point view editor) "@"))))
@@ -385,10 +404,7 @@
                                      parent (if change
                                               {:label (subs change 0 (min 8 (count change))) :revset change}
                                               {:label "@" :revset "@"})]
-                                 (p/let [args (new-menu/new-menu
-                                                root parent
-                                                #(show-view (help-view/jj-help-uri-for root "new")
-                                                            true (other-column) true))]
+                                 (p/let [args (new-menu/new-menu root parent #(show-jj-help root "new"))]
                                    (if args
                                      (jj/run-jj root args)
                                      false)))))
@@ -420,24 +436,22 @@
                        (if-let [[_ view] (active-editor-view :change)]
                          (show-neighbor view :parent)
                          ((status-command (fn [view _] (jj/prev-change (:root view)))))))
-        rebase-change (status-command
-                        (fn [view editor]
-                          (let [source (or (change-at-point view editor) "@")]
-                            (p/let [dest (prompt/prompt-input (str "Rebase " source " onto"))]
-                              (if (seq dest)
-                                (jj/rebase (:root view) source dest)
-                                false)))))
-        restore-at-point (status-command
-                           (fn [{:keys [root] :as view} editor]
-                             (p/let [selected (build-selected-changes view :discard)]
-                               (if selected
-                                 (p/do (jj/restore-changes root selected)
-                                       (status-view/clear-selection! view))
-                                 (let [{:keys [by-file files]} (discarded-in view (selection-lines editor))]
-                                   (if (or (seq files) (seq by-file))
-                                     (p/let [selection (discard-selection view files by-file)]
-                                       (jj/restore-changes root selection))
-                                     (jj/restore-revision root (or (change-at-point view editor) "@"))))))))
+        rebase-change (fn [view editor opts]
+                        (let [source (or (change-at-point view editor) "@")]
+                          (p/let [dest (prompt/prompt-input (str "Rebase " source " onto"))]
+                            (if (seq dest)
+                              (jj/rebase (:root view) source dest opts)
+                              false))))
+        restore-at-point (fn [{:keys [root] :as view} editor opts]
+                           (p/let [selected (build-selected-changes view :discard)]
+                             (if selected
+                               (p/do (jj/restore-changes root selected opts)
+                                     (status-view/clear-selection! view))
+                               (let [{:keys [by-file files]} (discarded-in view (selection-lines editor))]
+                                 (if (or (seq files) (seq by-file))
+                                   (p/let [selection (discard-selection view files by-file)]
+                                     (jj/restore-changes root selection opts))
+                                   (jj/restore-revision root (or (change-at-point view editor) "@") opts))))))
         show-help (fn []
                     (let [^js active (some-> (.-activeTextEditor vscode/window) .-document .-uri)]
                       (p/let [root (if (= view/scheme (some-> active .-scheme))
@@ -468,25 +482,32 @@
                                     (view/refresh view))
                               (p/catch show-error)))))
         commands {"majj.abandon" abandon-change
-                  "majj.absorb" absorb-at-point
+                  "majj.absorb" (plain-command absorb-at-point)
+                  "majj.absorbMenu" (menu-command "a" absorb-at-point)
                   "majj.bookmark" bookmark-at-point
                   "majj.cancelEditing" #(description-editor/cancel! description-editor)
                   "majj.commit" commit-working-copy
-                  "majj.describe" describe-at-point
-                  "majj.discard" discard
-                  "majj.edit" edit-change
+                  "majj.describe" (plain-command describe-at-point)
+                  "majj.describeMenu" (menu-command "d" describe-at-point)
+                  "majj.discard" (plain-command discard)
+                  "majj.discardMenu" (menu-command "k" discard)
+                  "majj.edit" (plain-command edit-change)
+                  "majj.editMenu" (menu-command "e" edit-change)
                   "majj.finishEditing" description-editor/finish!
                   "majj.help" show-help
                   "majj.new" new-on-change
                   "majj.newMenu" new-with-arguments
                   "majj.next" move-to-next
                   "majj.prev" move-to-prev
-                  "majj.rebase" rebase-change
+                  "majj.rebase" (plain-command rebase-change)
+                  "majj.rebaseMenu" (menu-command "r" rebase-change)
                   "majj.redo" (run-on-view jj/redo)
                   "majj.refresh" refresh
-                  "majj.restore" restore-at-point
+                  "majj.restore" (plain-command restore-at-point)
+                  "majj.restoreMenu" (menu-command "X" restore-at-point)
                   "majj.split" split-selected
-                  "majj.squash" squash-selected
+                  "majj.squash" (plain-command squash-selected)
+                  "majj.squashMenu" (menu-command "S" squash-selected)
                   "majj.status" show-status
                   "majj.toggleFold" toggle-fold
                   "majj.toggleSelect" toggle-select

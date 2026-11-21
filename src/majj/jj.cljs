@@ -18,10 +18,12 @@
 (defn run-jj
   "Runs jj with `args` in `cwd`, resolving with its output, or rejecting with
   a majj.error/jj-error. With :color?, jj's output has color escapes. :env
-  adds environment variables."
+  adds environment variables, and :global-args go before the subcommand."
   ([cwd args] (run-jj cwd args {}))
-  ([cwd args {:keys [color? env]}]
-   (let [full-args (into ["--no-pager" "--color" (if color? "always" "never")] args)
+  ([cwd args {:keys [color? env global-args]}]
+   (let [full-args (-> ["--no-pager" "--color" (if color? "always" "never")]
+                       (into global-args)
+                       (into args))
          options #js {:cwd cwd
                       :env (js/Object.assign #js {} js/process.env (clj->js env))
                       :maxBuffer (* 64 1024 1024)}]
@@ -64,11 +66,11 @@
 (defn absorb
   "Moves changes in `revision` into the ancestors that last changed those
   lines (`jj absorb`)."
-  [cwd revision]
-  (run-jj cwd ["absorb" "--from" revision]))
+  [cwd revision & [opts]]
+  (run-jj cwd ["absorb" "--from" revision] opts))
 
-(defn abandon [cwd revisions]
-  (run-jj cwd (into ["abandon"] revisions)))
+(defn abandon [cwd revisions & [opts]]
+  (run-jj cwd (into ["abandon"] revisions) opts))
 
 (defn bookmark-set
   "Points bookmark `name` at `revision`, creating or moving it."
@@ -96,8 +98,8 @@
           (run (jj-args/selection-args selection staged-dir)))
         #(.rm fs/promises staged-dir #js {:force true :recursive true})))))
 
-(defn- run-with-selection [cwd base-args selection]
-  (with-selection selection #(run-jj cwd (into base-args %))))
+(defn- run-with-selection [cwd base-args selection & [opts]]
+  (with-selection selection #(run-jj cwd (into base-args %) opts)))
 
 (defn commit
   "Commits the selected working copy changes (or all of them if none are
@@ -108,8 +110,8 @@
 (defn description [cwd revision]
   (run-jj cwd ["log" "--no-graph" "-r" revision "-T" "description"]))
 
-(defn edit [cwd revision]
-  (run-jj cwd ["edit" revision]))
+(defn edit [cwd revision & [opts]]
+  (run-jj cwd ["edit" revision] opts))
 
 (defn new-change [cwd revision]
   (run-jj cwd ["new" revision]))
@@ -126,10 +128,10 @@
 
 (defn rebase
   "Rebases `source` according to `input`. See majj.jj-args/rebase-args."
-  [cwd source input]
+  [cwd source input & [opts]]
   (let [args (jj-args/rebase-args source input)]
     (when (seq args)
-      (run-jj cwd args))))
+      (run-jj cwd args opts))))
 
 (defn redo [cwd]
   (run-jj cwd ["redo"]))
@@ -142,13 +144,13 @@
 
 (defn restore-changes
   "Restores the selected working copy changes from `@-`."
-  [cwd selection]
-  (run-with-selection cwd ["restore"] selection))
+  [cwd selection & [opts]]
+  (run-with-selection cwd ["restore"] selection opts))
 
 (defn restore-revision
   "Restores all changes in `revision` as compared to its parents."
-  [cwd revision]
-  (run-jj cwd ["restore" "-c" revision]))
+  [cwd revision & [opts]]
+  (run-jj cwd ["restore" "-c" revision] opts))
 
 (defn snapshot
   "Records the working copy's files in a jj operation."
@@ -163,11 +165,12 @@
 (defn squash
   "Squashes the selected working copy changes (or all of them if none are
   selected) into `into`, or else `@-`."
-  [cwd selection into]
+  [cwd selection into & [opts]]
   (run-with-selection cwd
                       (cond-> ["squash" "--config" "ui.editor=\"true\""]
                         into (conj "--into" into))
-                      selection))
+                      selection
+                      opts))
 
 (defn undo [cwd]
   (run-jj cwd ["undo"]))

@@ -81,9 +81,9 @@
   "Runs jj with `args`, editing any description jj asks for in a tab, below
   which the diff of the commit being described is shown. Resolves to false
   if the edit was cancelled, which finishing with an empty description counts
-  as unless :allow-empty?."
+  as unless :allow-empty?. :global-args go before jj's subcommand."
   ([editor cwd args] (run-with-editor editor cwd args {}))
-  ([editor cwd args {:keys [allow-empty?]}]
+  ([editor cwd args {:keys [allow-empty? global-args]}]
    (p/let [windows? (= "win32" js/process.platform)
            socket-dir (when-not windows?
                         (.mkdtemp fs/promises (path/join (os/tmpdir) "majj-editor-")))
@@ -100,7 +100,8 @@
                  editor-command [js/process.execPath (path/join js/__dirname "editorHelper.js")]
                  _ (jj/run-jj cwd (description/editor-args args editor-command draft)
                               {:env {"ELECTRON_RUN_AS_NODE" "1"
-                                     "MAJJ_EDITOR_SOCKET" socket-path}})]
+                                     "MAJJ_EDITOR_SOCKET" socket-path}
+                               :global-args global-args})]
            true)
          (p/catch (fn [e]
                     (if @cancelled?

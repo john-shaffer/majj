@@ -31,6 +31,11 @@
         "category": "Majj"
       },
       {
+        "command": "majj.absorbMenu",
+        "title": "Absorb Change at Point with Arguments",
+        "category": "Majj"
+      },
+      {
         "command": "majj.bookmark",
         "title": "Set Bookmark on Change at Point",
         "category": "Majj"
@@ -51,13 +56,28 @@
         "category": "Majj"
       },
       {
+        "command": "majj.describeMenu",
+        "title": "Describe Change at Point with Arguments",
+        "category": "Majj"
+      },
+      {
         "command": "majj.discard",
         "title": "Discard at Point",
         "category": "Majj"
       },
       {
+        "command": "majj.discardMenu",
+        "title": "Discard at Point with Arguments",
+        "category": "Majj"
+      },
+      {
         "command": "majj.edit",
         "title": "Edit Change at Point",
+        "category": "Majj"
+      },
+      {
+        "command": "majj.editMenu",
+        "title": "Edit Change at Point with Arguments",
         "category": "Majj"
       },
       {
@@ -96,6 +116,11 @@
         "category": "Majj"
       },
       {
+        "command": "majj.rebaseMenu",
+        "title": "Rebase Change at Point with Arguments",
+        "category": "Majj"
+      },
+      {
         "command": "majj.redo",
         "title": "Redo Last Undone Operation",
         "category": "Majj"
@@ -111,6 +136,11 @@
         "category": "Majj"
       },
       {
+        "command": "majj.restoreMenu",
+        "title": "Restore Changes with Arguments",
+        "category": "Majj"
+      },
+      {
         "command": "majj.split",
         "title": "Split Selected Changes",
         "category": "Majj"
@@ -118,6 +148,11 @@
       {
         "command": "majj.squash",
         "title": "Squash Changes",
+        "category": "Majj"
+      },
+      {
+        "command": "majj.squashMenu",
+        "title": "Squash Changes with Arguments",
         "category": "Majj"
       },
       {
@@ -225,6 +260,11 @@
         "when": "editorTextFocus && editorLangId == majj"
       },
       {
+        "command": "majj.absorbMenu",
+        "key": "- a",
+        "when": "editorTextFocus && editorLangId == majj"
+      },
+      {
         "command": "majj.bookmark",
         "key": "b",
         "when": "editorTextFocus && editorLangId == majj"
@@ -245,13 +285,28 @@
         "when": "editorTextFocus && editorLangId == majj"
       },
       {
+        "command": "majj.describeMenu",
+        "key": "- d",
+        "when": "editorTextFocus && editorLangId == majj"
+      },
+      {
         "command": "majj.discard",
         "key": "k",
         "when": "editorTextFocus && editorLangId == majj"
       },
       {
+        "command": "majj.discardMenu",
+        "key": "- k",
+        "when": "editorTextFocus && editorLangId == majj"
+      },
+      {
         "command": "majj.edit",
         "key": "e",
+        "when": "editorTextFocus && editorLangId == majj"
+      },
+      {
+        "command": "majj.editMenu",
+        "key": "- e",
         "when": "editorTextFocus && editorLangId == majj"
       },
       {
@@ -295,6 +350,11 @@
         "when": "editorTextFocus && editorLangId == majj"
       },
       {
+        "command": "majj.rebaseMenu",
+        "key": "- r",
+        "when": "editorTextFocus && editorLangId == majj"
+      },
+      {
         "command": "majj.redo",
         "key": "ctrl+y",
         "when": "editorTextFocus && editorLangId == majj"
@@ -310,6 +370,11 @@
         "when": "editorTextFocus && editorLangId == majj"
       },
       {
+        "command": "majj.restoreMenu",
+        "key": "- shift+x",
+        "when": "editorTextFocus && editorLangId == majj"
+      },
+      {
         "command": "majj.split",
         "key": "s",
         "when": "editorTextFocus && editorLangId == majj"
@@ -317,6 +382,11 @@
       {
         "command": "majj.squash",
         "key": "shift+s",
+        "when": "editorTextFocus && editorLangId == majj"
+      },
+      {
+        "command": "majj.squashMenu",
+        "key": "- shift+s",
         "when": "editorTextFocus && editorLangId == majj"
       },
       {
@@ -381,6 +451,10 @@
           "when": "editorLangId == majj"
         },
         {
+          "command": "majj.absorbMenu",
+          "when": "editorLangId == majj"
+        },
+        {
           "command": "majj.bookmark",
           "when": "editorLangId == majj"
         },
@@ -397,11 +471,23 @@
           "when": "editorLangId == majj"
         },
         {
+          "command": "majj.describeMenu",
+          "when": "editorLangId == majj"
+        },
+        {
           "command": "majj.discard",
           "when": "editorLangId == majj"
         },
         {
+          "command": "majj.discardMenu",
+          "when": "editorLangId == majj"
+        },
+        {
           "command": "majj.edit",
+          "when": "editorLangId == majj"
+        },
+        {
+          "command": "majj.editMenu",
           "when": "editorLangId == majj"
         },
         {
@@ -433,6 +519,10 @@
           "when": "editorLangId == majj"
         },
         {
+          "command": "majj.rebaseMenu",
+          "when": "editorLangId == majj"
+        },
+        {
           "command": "majj.redo",
           "when": "editorLangId == majj"
         },
@@ -445,11 +535,19 @@
           "when": "editorLangId == majj"
         },
         {
+          "command": "majj.restoreMenu",
+          "when": "editorLangId == majj"
+        },
+        {
           "command": "majj.split",
           "when": "editorLangId == majj"
         },
         {
           "command": "majj.squash",
+          "when": "editorLangId == majj"
+        },
+        {
+          "command": "majj.squashMenu",
           "when": "editorLangId == majj"
         },
         {

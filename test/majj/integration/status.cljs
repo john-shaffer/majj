@@ -674,6 +674,32 @@
              (restore-op saved)
              (command "majj.refresh")))))))
 
+(deftest* "- e edits an immutable change with --ignore-immutable"
+  (fn []
+    (let [saved (h/saved-op)
+          working-copy #(jj-trim "log" "--no-graph" "-r" "@" "-T" "change_id")]
+      (p/do
+        (h/set-config "autoRefresh.mode" "off")
+        ;; jj's default log revset leaves out immutable heads.
+        (h/set-config "status.revset" "all()")
+        (jj "config" "set" "--repo" "revset-aliases.\"immutable_heads()\"" "description(substring:\"Sibling change\")")
+        (h/try-finally
+          #(p/do
+             (command "majj.status")
+             (wait-for "Sibling change in graph" (fn [] (h/graph-line (status-lines) "Sibling change")))
+             (h/select! (h/graph-line (status-lines) "Sibling change"))
+             (let [menu (command "majj.editMenu")]
+               (p/do
+                 (answer-prompt "jj edit" "ignore-immutable")
+                 (answer-prompt "jj edit" "e")
+                 menu))
+             (is= (sibling-id) (working-copy)))
+          #(p/do
+             (jj "config" "unset" "--repo" "revset-aliases.\"immutable_heads()\"")
+             (h/set-config "status.revset" nil)
+             (restore-op saved)
+             (command "majj.refresh")))))))
+
 (deftest* "restoring selected working copy changes or a change at point with X runs jj restore"
   (fn []
     (let [saved (h/saved-op)]

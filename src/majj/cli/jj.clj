@@ -12,15 +12,20 @@
    (java.nio.file Files)
    (java.nio.file.attribute FileAttribute)))
 
+(def ^:dynamic *global-args*
+  "Arguments for jj before the subcommand, such as `--ignore-immutable`."
+  [])
+
 (defn run-jj
   "Runs jj with `args` in `cwd`, returning its output, or throwing a
   majj.error/jj-error. With :color?, jj's output has color escapes. :env adds
   environment variables."
   ([cwd args] (run-jj cwd args {}))
   ([cwd args {:keys [color? env]}]
-   (let [pb (doto (ProcessBuilder. ^java.util.List
-                                   (into ["jj" "--no-pager" "--color" (if color? "always" "never")]
-                                         args))
+   (let [command (-> ["jj" "--no-pager" "--color" (if color? "always" "never")]
+                     (into *global-args*)
+                     (into args))
+         pb (doto (ProcessBuilder. ^java.util.List command)
               (.directory (io/file cwd)))
          _ (.putAll (.environment pb) (or env {}))
          process (.start pb)

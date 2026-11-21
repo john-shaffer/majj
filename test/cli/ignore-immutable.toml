@@ -1,0 +1,50 @@
+name = "- and a command's key open a menu that can pass --ignore-immutable"
+
+[env]
+HOME = "${TACT_WORK_DIR}"
+JJ_CONFIG = "${TACT_WORK_DIR}/jj-config.toml"
+JJ_EMAIL = "test@example.com"
+JJ_USER = "Test User"
+
+[setup.files."jj-config.toml"]
+content = ""
+
+[[steps]]
+run = "jj git init repo && cd repo && jj describe -m Fixed && jj new 'root()' -m Other && jj config set --repo 'revset-aliases.\"immutable_heads()\"' 'description(exact:\"Fixed\\n\")' && jj config set --repo revsets.log 'all()'"
+
+[[steps]]
+run = "cd repo && keys find Fixed e | majj"
+
+[steps.expected]
+stdout-contains = "is immutable"
+
+[[steps]]
+run = "cd repo && keys find Fixed - e down | majj"
+
+[steps.expected]
+stdout-contains = [
+  "jj edit\n",
+  ">     Ignore immutable changes  off\n",
+  " e    Edit the change at point\n",
+  " h ?  Show help for jj edit\n",
+]
+
+# Canceling the prompt that the command asks with leaves the option out of
+# the next command.
+[[steps]]
+run = "cd repo && keys find Fixed - r down enter r escape e | majj"
+
+[steps.expected]
+stdout-contains = "is immutable"
+
+[[steps]]
+run = "cd repo && keys find Fixed - r down enter r type @ enter | majj > /dev/null && jj log --no-graph -r 'description(exact:\"Fixed\\n\")-' -T description"
+
+[steps.expected]
+stdout = "Other\n"
+
+[[steps]]
+run = "cd repo && keys find Fixed - e down enter e | majj > /dev/null && jj log --no-graph -r @ -T description"
+
+[steps.expected]
+stdout = "Fixed\n"

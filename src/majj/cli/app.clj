@@ -3,9 +3,10 @@
 
   The app is a map of :root, the workspace, :terminal, :views, a stack of
   views whose last is shown, and what's shown below the view: a :message,
-  a :prompt for a line of input, the :menu of `- n`, or the :prefix key
-  typed so far. The :menu is a map of its :options and the index of the
-  entry at its :cursor, if it's been moved.
+  a :prompt for a line of input, the open :menu, or the :prefix key typed so
+  far. The :menu is a map of the :key of its command, its :options, and the
+  index of the entry at its :cursor, if it's been moved. A command run from
+  a menu has its :global-args (see majj.menus) while its prompt is open.
 
   A view is a map of :kind (:change, :help, or :status), its styled :text,
   the :cursor line, and the :top line shown, plus what each kind keeps: see
@@ -201,12 +202,14 @@
   (assoc app :message text))
 
 (defn- run-command
-  "Calls `(f app)`, which runs jj, and refreshes the view after it unless it
-  returns false. A string result is shown as a message, and a function
-  result is applied to the app first. Errors are shown too."
+  "Calls `(f app)`, which runs jj with the app's :global-args, and refreshes
+  the view after it unless it returns false. A string result is shown as a
+  message, and a function result is applied to the app first. Errors are
+  shown too."
   [app f]
   (try
-    (let [result (f app)]
+    (let [result (binding [jj/*global-args* (:global-args app [])]
+                   (f app))]
       (cond
         (false? result) app
         (string? result) (message (refresh app) result)
@@ -413,11 +416,18 @@
 (defn- open-new-menu [app]
   (if (= :status (:kind (top-view app)))
     (let [change (change-at-point app)]
-      (assoc app :menu {:options (new-options/default-options
+      (assoc app :menu {:key "n"
+                        :options (new-options/default-options
                                    (if change
                                      {:label (short-id change) :revset change}
                                      {:label "@" :revset "@"}))}))
     app))
+
+(defn- open-command-menu [key]
+  (fn [app]
+    (if (= :status (:kind (top-view app)))
+      (assoc app :menu {:key key :options {:ignore-immutable? false}})
+      app)))
 
 (defn- menu-revision-prompt
   "Asks for a revset to pick for the menu, applying `(f options revision)`."
@@ -430,7 +440,10 @@
 (defn- shown-menu
   "The open menu's entries (see majj.menus)."
   [app]
-  (menus/new-menu (get-in app [:menu :options])))
+  (let [{:keys [key options]} (:menu app)]
+    (if (= "n" key)
+      (menus/new-menu options)
+      (menus/command-menu key options))))
 
 (defn- move-menu-cursor
   "Moves the menu's cursor `n` entries down, wrapping around. Before it's
@@ -439,7 +452,19 @@
   (let [n-entries (count (menus/entries (shown-menu app)))]
     (update-in app [:menu :cursor] #(mod (cond % (+ % n) (pos? n) 0 :else -1) n-entries))))
 
-(defn- choose-menu-entry [app id]
+(declare status-commands)
+
+(defn- choose-command-menu-entry [app id]
+  (let [{:keys [key options]} (:menu app)]
+    (case id
+      :help (push-view app {:command (:command (menus/command-menus key)) :kind :jj-help})
+      :ignore-immutable (update-in app [:menu :options :ignore-immutable?] not)
+      :run ((status-commands key) (-> app
+                                      (dissoc :menu)
+                                      (assoc :global-args (menus/global-args options))))
+      app)))
+
+(defn- choose-new-menu-entry [app id]
   (let [options (get-in app [:menu :options])]
     (case id
       :after (menu-revision-prompt app "Insert after revset: " #(update %1 :after new-options/toggle-revision %2))
@@ -460,8 +485,12 @@
       ("escape" "q" "ctrl+g") (dissoc app :menu)
       ("down" "ctrl+n") (move-menu-cursor app 1)
       ("up" "ctrl+p") (move-menu-cursor app -1)
-      "enter" (if cursor (choose-menu-entry app (:id (nth (menus/entries menu) cursor))) app)
-      (choose-menu-entry app (:id (menus/entry-for-key menu key))))))
+      (let [entry (if (= "enter" key)
+                    (when cursor (nth (menus/entries menu) cursor))
+                    (menus/entry-for-key menu key))]
+        (if (= "n" (get-in app [:menu :key]))
+          (choose-new-menu-entry app (:id entry))
+          (choose-command-menu-entry app (:id entry)))))))
 
 (defn- menu-lines
   "The lines describing `menu` (see majj.menus), with `>` marking the entry
@@ -536,7 +565,9 @@
    "space" toggle-select})
 
 (def ^:private prefix-commands
-  {"-" {"n" open-new-menu}})
+  {"-" (into {"n" open-new-menu}
+             (map (fn [k] [k (open-command-menu k)]))
+             (keys menus/command-menus))})
 
 (defn- prompt-key [app key]
   (let [{:keys [on-submit text]} (:prompt app)
@@ -549,11 +580,9 @@
       (= 1 (count key)) (update-in app [:prompt :text] str key)
       :else app)))
 
-(defn handle-key
-  "The app after `key` is pressed."
+(defn- handle-key*
   [app key]
-  (let [app (dissoc app :message)
-        kind (:kind (top-view app))]
+  (let [kind (:kind (top-view app))]
     (cond
       (:prompt app) (prompt-key app key)
       (:menu app) (menu-key app key)
@@ -566,6 +595,13 @@
                            (common-commands key))]
               (f app)
               app))))
+
+(defn handle-key
+  "The app after `key` is pressed."
+  [app key]
+  (let [app (handle-key* (dissoc app :message) key)]
+    (cond-> app
+      (not (:prompt app)) (dissoc :global-args))))
 
 ;;; Drawing
 

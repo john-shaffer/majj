@@ -52,12 +52,15 @@ change at point, or else `@-` (`jj squash`), `X` to restore changes
 and lines in a selection, without asking (`ctrl+z` brings them back).
 
 Press `-` and then a command's key to set its arguments in a menu before
-running it. For now that's `- n` for `jj new`, which starts with the change at
+running it. `- n` for `jj new` starts with the change at
 point as the parent. In the menu, press `o` or `r` to pick parents, `m` to set
 the message, `e` to toggle editing the new change (`--no-edit`), `A` or `B` to
 pick changes to insert it after or before, `h` or `?` for `jj help new`, and `n`
 to run it. Options that are rarely needed have no key: click or move to "Ignore
-immutable changes" and press `enter` to toggle `--ignore-immutable`. Escape or `q` closes the menu. When picking changes, type to match
+immutable changes" and press `enter` to toggle `--ignore-immutable`. The
+commands that can rewrite immutable changes have menus with that option too:
+`- a`, `- d`, `- e`, `- k`, `- r`, `- S` and `- X`, where the command's own key
+runs it and `h` or `?` shows jj's help for it. Escape or `q` closes a menu. When picking changes, type to match
 the changes in the graph by ID, bookmark, description, or author, type part of
 a bookmark's name, or `name@remote` for a remote bookmark, to see the changes
 with matching bookmarks, or type a revset to see the changes in it. Picking a change that's already picked (marked
@@ -79,12 +82,16 @@ or the second if the first is active, splitting the editor if there's only one. 
 | ------------------------------------ | --------------- | -------------------------- |
 | `majj.abandon`                       |                 | in the status view         |
 | `majj.absorb`                        | `a`             | in the status view         |
+| `majj.absorbMenu`                    | `- a`           | in the status view         |
 | `majj.bookmark`                      | `b`             | in the status view         |
 | `majj.cancelEditing`                 | `ctrl+c ctrl+k` | in a description editor    |
 | `majj.commit`                        | `c`             | in the status view         |
 | `majj.describe`                      | `d`             | in the status view         |
+| `majj.describeMenu`                  | `- d`           | in the status view         |
 | `majj.discard`                       | `k`             | in the status view         |
+| `majj.discardMenu`                   | `- k`           | in the status view         |
 | `majj.edit`                          | `e`             | in the status view         |
+| `majj.editMenu`                      | `- e`           | in the status view         |
 | `majj.finishEditing`                 | `ctrl+c ctrl+c` | in a description editor    |
 | `majj.help`                          | `?`             | in majj views              |
 | `majj.new`                           | `n`             | in the status view         |
@@ -92,11 +99,14 @@ or the second if the first is active, splitting the editor if there's only one. 
 | `majj.next`                          | `]`             | in status and change views |
 | `majj.prev`                          | `[`             | in status and change views |
 | `majj.rebase`                        | `r`             | in the status view         |
+| `majj.rebaseMenu`                    | `- r`           | in the status view         |
 | `majj.redo`                          | `ctrl+y`        | in majj views              |
 | `majj.refresh`                       | `g`             | in majj views              |
 | `majj.restore`                       | `X`             | in the status view         |
+| `majj.restoreMenu`                   | `- X`           | in the status view         |
 | `majj.split`                         | `s`             | in the status view         |
 | `majj.squash`                        | `S`             | in the status view         |
+| `majj.squashMenu`                    | `- S`           | in the status view         |
 | `majj.status`                        | `alt+x j`       | anywhere                   |
 | `majj.toggleFold`                    | `tab`           | in status and change views |
 | `majj.toggleSelect`                  | `space`         | in the status view         |
