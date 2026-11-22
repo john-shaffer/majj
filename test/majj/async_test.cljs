@@ -15,3 +15,11 @@
           (p/then #(async/finally (p/rejected (ex-info "body" {})) (constantly nil)))
           (p/catch #(is (= "body" (ex-message %))))
           (p/finally (fn [_ _] (done)))))))
+
+(deftest finally-rejects-with-the-error-of-the-body
+  (async done
+    (-> (async/finally (p/rejected (ex-info "body" {})) #(p/delay 10))
+        ;; No p/then before the p/catch: promesa's then would unwrap a
+        ;; promise given as the reason.
+        (p/catch #(is (= "body" (ex-message %))))
+        (p/finally (fn [_ _] (done))))))
