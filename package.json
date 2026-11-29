@@ -316,6 +316,11 @@
       },
       {
         "command": "majj.help",
+        "key": "h",
+        "when": "editorTextFocus && editorLangId == majj"
+      },
+      {
+        "command": "majj.help",
         "key": "shift+-",
         "when": "editorTextFocus && editorLangId == majj"
       },

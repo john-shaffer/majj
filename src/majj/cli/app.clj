@@ -562,6 +562,7 @@
    "end" #(move-to % Integer/MAX_VALUE)
    "enter" visit
    "g" refresh
+   "h" #(push-view % {:kind :help})
    "home" #(move-to % 0)
    "pagedown" #(move-by % (page-height %))
    "pageup" #(move-by % (- (page-height %)))

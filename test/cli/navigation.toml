@@ -32,3 +32,10 @@ run = "cd repo && keys ] ] ] ] enter q ? | LINES=40 majj"
 
 [steps.expected]
 stdout-contains = ["Essential commands\n", "  [ ]         move to the previous or next change, file, or chunk\n"]
+
+# h shows help too.
+[[steps]]
+run = "cd repo && keys h | LINES=40 majj"
+
+[steps.expected]
+stdout-contains = "Essential commands\n"

@@ -27,7 +27,7 @@ Changes:
 │  Retry requests rejected for an expired signature
 ```
 
-Press `g` in the view to refresh it, `?` to open `help.majj`, `q` to close a
+Press `g` in the view to refresh it, `h` or `?` to open `help.majj`, `q` to close a
 view, `ctrl+z` / `ctrl+y` to run `jj undo` / `jj redo`, `[` / `]` to run
 `jj prev` / `jj next` (in `change.majj`, to show the parent or child change when
 there's just one), `enter` (or a double-click) on a change in the graph to open
@@ -95,7 +95,7 @@ or the second if the first is active, splitting the editor if there's only one. 
 | `majj.edit`                          | `e`             | in status and change views |
 | `majj.editMenu`                      | `- e`           | in status and change views |
 | `majj.finishEditing`                 | `ctrl+c ctrl+c` | in a description editor    |
-| `majj.help`                          | `?`             | in majj views              |
+| `majj.help`                          | `h`, `?`        | in majj views              |
 | `majj.new`                           | `n`             | in status and change views |
 | `majj.newMenu`                       | `- n`           | in status and change views |
 | `majj.next`                          | `]`             | in status and change views |
@@ -156,7 +156,7 @@ Its keys are the extension's, except that `[` and `]` move to the previous or
 next change, file, or chunk rather than running `jj prev` and `jj next`. Move up
 and down with the arrow keys, `ctrl+p` and `ctrl+n`, or a page at a time with
 `PgUp` and `PgDn`. `ctrl+s` asks for some text and moves to the next line
-that contains it. Press `?` for the full list. In a menu, the arrow keys (or `ctrl+p` and
+that contains it. Press `h` or `?` for the full list. In a menu, the arrow keys (or `ctrl+p` and
 `ctrl+n`) move between its entries and `enter` chooses one. In the `- n` menu,
 `o`, `A` and `B` ask for a revset instead of picking from the graph.
 
