@@ -45,9 +45,22 @@ test-cli: (_check "cli-scenarios")
 # Run the unit tests
 test-unit: (_check "unit-tests")
 
+# Update dependencies
+update: && update-deps-lock update-npm-deps-hash format
+    nix flake update
+    nix develop -c clojure -M:antq --upgrade --force
+    nix develop -c npm update --save
+
 # Update deps-lock.json after changing deps.edn
 update-deps-lock:
     nix develop -c deps-lock
+
+# Update flake.nix's npmDepsHash after changing package-lock.json
+update-npm-deps-hash:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    hash=$(nix develop -c prefetch-npm-deps package-lock.json)
+    sed -i -E "s|npmDepsHash = \"[^\"]*\";|npmDepsHash = \"$hash\";|" flake.nix
 
 # Run the integration tests in VS Code
 test-vscode: (_check "vscode-tests")

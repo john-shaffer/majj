@@ -328,6 +328,7 @@
               pkgs.jujutsu
               pkgs.just
               pkgs.nodejs
+              pkgs.prefetch-npm-deps
             ];
           };
         };

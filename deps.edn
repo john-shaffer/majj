@@ -4,7 +4,12 @@
   org.clojure/clojure {:mvn/version "1.12.6"}
   org.clojure/data.json {:mvn/version "2.5.2"}}
  :aliases
- {:jvm-test
+ {:antq
+  {:deps
+   {com.github.liquidz/antq {:mvn/version "2.11.1276"}
+    org.slf4j/slf4j-nop {:mvn/version "2.0.20"}}
+   :main-opts ["-m" "antq.core"]}
+  :jvm-test
   {:extra-paths ["test"]
    :main-opts ["-m" "majj.test-runner"]}
   :shadow-cljs
