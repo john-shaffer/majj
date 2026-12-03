@@ -17,7 +17,7 @@ run = "jj git init repo && cd repo && echo a > a.txt && jj commit -m 'Add a.txt'
 run = "cd repo && keys ] ] tab | majj"
 
 [steps.expected]
-stdout-contains = "[ ] A b.txt\n[ ] @@ -0,0 +1,1 @@\n[ ] +b\n"
+stdout-contains = "[ ] A b.txt\n[ ] @@ -0,0 +1,1 @@ b\n[ ] +b\n"
 
 # Past the working copy in the graph, enter shows the change with jj show.
 [[steps]]
