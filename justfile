@@ -29,10 +29,9 @@ coverage-cli: _snapshot
     @cat result-coverage/summary.txt
     @echo "Details: result-coverage/html/index.html"
 
-# Format source files with sand, and Clojure files with standard-clj
+# Format source files with sand
 format:
-    sand format $(jj file list | grep -E '\.(json|nix)$|(^|/)justfile$' | grep -vE '(^|/)(deps-lock|package-lock)\.json$')
-    standard-clj fix src test
+    sand format $(jj file list | grep -E '\.(clj|cljc|cljs|edn|json|nix)$|(^|/)justfile$' | grep -vE '(^|/)(deps-lock|package-lock)\.json$')
 
 # Run majj in the terminal on the JVM, which builds faster than build-cli
 run *args: _snapshot
