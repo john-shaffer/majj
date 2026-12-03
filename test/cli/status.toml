@@ -18,7 +18,11 @@ run = "cd repo && majj status"
 
 [steps.expected]
 exit-code = 0
-stdout-contains = ["Working copy changes:\n[ ] A b.txt\n", "Changes:\n@  ", "│  Add a.txt\n"]
+stdout-contains = [
+  "Working copy changes:\n[ ] A b.txt\n",
+  "Changes:\n@  ",
+  "│  Add a.txt\n",
+]
 stdout-not-contains = "\u001b"
 
 [[steps]]

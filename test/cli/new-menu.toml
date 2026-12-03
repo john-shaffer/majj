@@ -16,7 +16,11 @@ run = "jj git init repo && cd repo && jj describe -m 'First'"
 run = "cd repo && keys - n m type Second enter e | majj"
 
 [steps.expected]
-stdout-contains = ["jj new\n", " m    Message                   Second\n", " e    Edit the new change       off (--no-edit)\n"]
+stdout-contains = [
+  "jj new\n",
+  " m    Message                   Second\n",
+  " e    Edit the new change       off (--no-edit)\n",
+]
 
 [[steps]]
 run = "cd repo && keys - n m type Second enter e n | majj > /dev/null && jj log --no-graph -r 'children(@)' -T description && jj log --no-graph -r @ -T description"
@@ -47,7 +51,10 @@ stdout-contains = "Third\n|"
 run = "cd repo && keys - n down down down up down enter | majj"
 
 [steps.expected]
-stdout-contains = [">e    Edit the new change       off (--no-edit)\n", " m    Message\n"]
+stdout-contains = [
+  ">e    Edit the new change       off (--no-edit)\n",
+  " m    Message\n",
+]
 
 [[steps]]
 run = "cd repo && keys - n up enter | majj"

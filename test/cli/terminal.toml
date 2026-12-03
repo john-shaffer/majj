@@ -28,7 +28,13 @@ timeout = 60
 [steps.expected]
 # The alternate screen, then its line highlighted, and the shell's screen
 # back at the end.
-stdout-contains = ["\u001b[?1049h", "\u001b[0;7mWorking copy", "+a", "\u001b[?1049l", "Described in a terminal\n"]
+stdout-contains = [
+  "\u001b[?1049h",
+  "\u001b[0;7mWorking copy",
+  "+a",
+  "\u001b[?1049l",
+  "Described in a terminal\n",
+]
 
 [steps.expected.files."editor-terminal"]
 contains = "tty"

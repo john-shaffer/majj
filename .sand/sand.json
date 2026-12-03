@@ -28,9 +28,11 @@
     }
   },
   "shellPkgs": [
+    "black",
     "jsonfmt",
     "just",
     "nixfmt",
-    "prettier"
+    "prettier",
+    "taplo"
   ]
 }

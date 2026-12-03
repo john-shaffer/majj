@@ -24,14 +24,21 @@ stdout-contains = "[ ] A b.txt\n[ ] @@ -0,0 +1,1 @@\n[ ] +b\n"
 run = "cd repo && keys ] ] ] ] enter | majj"
 
 [steps.expected]
-stdout-contains = ["    Add a.txt\n", "Changes    1 file, 1 insertion(+), 0 deletions(-)\n", "new file   a.txt | 1 +\n"]
+stdout-contains = [
+  "    Add a.txt\n",
+  "Changes    1 file, 1 insertion(+), 0 deletions(-)\n",
+  "new file   a.txt | 1 +\n",
+]
 
 # q closes the change view, and ? shows help.
 [[steps]]
 run = "cd repo && keys ] ] ] ] enter q ? | LINES=40 majj"
 
 [steps.expected]
-stdout-contains = ["Essential commands\n", "  [ ]         move to the previous or next change, file, or chunk\n"]
+stdout-contains = [
+  "Essential commands\n",
+  "  [ ]         move to the previous or next change, file, or chunk\n",
+]
 
 # h shows help too.
 [[steps]]
