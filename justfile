@@ -1,3 +1,7 @@
+alias b := build
+alias fmt := format
+alias u := update
+
 # List recipes
 default:
     @just --list
