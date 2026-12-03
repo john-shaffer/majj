@@ -9,11 +9,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792605287,
-        "narHash": "sha256-YWyKMVn9fKqd6a7ggf2XPDz6u9UpWoMD2EL+IG2buwo=",
+        "lastModified": 1794654330,
+        "narHash": "sha256-Z9Z2a9/bGlwM8n1WhA8pp4pBXeybYswiJbgrpMN3n8U=",
         "owner": "jlesquembre",
         "repo": "clj-nix",
-        "rev": "f9c511f00377d708b0f0f6908dde3235f2510403",
+        "rev": "eeae5dabead4008fad393e02f7b9f5bcd9a763a2",
         "type": "github"
       },
       "original": {
@@ -66,12 +66,12 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1792030654,
-        "narHash": "sha256-OaQwAtPMTjQiY2sT/2/62UbSPhzP/0aDnWzMm/NCiUw=",
-        "rev": "26f4107e47e3ad0ffd0db220469ba83b6f6d96e8",
-        "revCount": 1016276,
+        "lastModified": 1796208495,
+        "narHash": "sha256-G8xrdE/SekvMGFcFUBT6yRhWtfuewfq9tCb70HiSy3k=",
+        "rev": "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
+        "revCount": 1130376,
         "type": "tarball",
-        "url": "https://api.flakehub.com/f/pinned/NixOS/nixpkgs/0.2605.1016276%2Brev-26f4107e47e3ad0ffd0db220469ba83b6f6d96e8/01a1433c-549b-7ac2-81f6-cad5d560ff29/source.tar.gz"
+        "url": "https://api.flakehub.com/f/pinned/NixOS/nixpkgs/0.2611.1130376%2Brev-ddb397fda8b255035d717e1d2b9170f57a8edfc7/01a23cfe-8d26-76c2-9fcf-8a4219f6ae65/source.tar.gz"
       },
       "original": {
         "type": "tarball",

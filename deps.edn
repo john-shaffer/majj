@@ -1,7 +1,7 @@
 {:paths ["src"]
  :deps
  {funcool/promesa {:mvn/version "12.0.1"}
-  org.clojure/clojure {:mvn/version "1.12.6"}
+  org.clojure/clojure {:mvn/version "1.12.8"}
   org.clojure/data.json {:mvn/version "2.5.2"}}
  :aliases
  {:antq
@@ -13,6 +13,6 @@
   {:extra-paths ["test"]
    :main-opts ["-m" "majj.test-runner"]}
   :shadow-cljs
-  {:extra-deps {thheller/shadow-cljs {:mvn/version "3.5.11"}}
+  {:extra-deps {thheller/shadow-cljs {:mvn/version "3.5.15"}}
    :extra-paths ["test"]
    :main-opts ["-m" "shadow.cljs.devtools.cli"]}}}

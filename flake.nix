@@ -166,7 +166,7 @@
               root = ./.;
               fileset = lib.fileset.unions (extensionFiles ++ [ ./package-lock.json ]);
             };
-            npmDepsHash = "sha256-6iJzA7vIaGJSUCBHtvwkNGOnys8NkwMIr9ZJhSrmiDM=";
+            npmDepsHash = "sha256-b8TytR2fedplgckRCE9t4z2Eake0oGz8pHudr7qgM2o=";
             dontNpmBuild = true;
             installPhase = ''
               cp -r . $out
