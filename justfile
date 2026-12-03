@@ -35,7 +35,7 @@ coverage-cli: _snapshot
 
 # Format source files with sand
 format:
-    sand format $(jj file list | grep -E '\.(clj|cljc|cljs|edn|json|nix)$|(^|/)justfile$' | grep -vE '(^|/)(deps-lock|package-lock)\.json$')
+    sand format
 
 # Run majj in the terminal on the JVM, which builds faster than build-cli
 run *args: _snapshot
