@@ -399,13 +399,13 @@
         (p/do
           (h/select! status-editor file-line)
           (command "majj.toggleFold")
-          (wait-for "c.txt diff to show" #(includes? "[ ] A c.txt\n[ ] @@ -0,0 +1,1 @@\n[ ] +c"))
+          (wait-for "c.txt diff to show" #(includes? "[ ] A c.txt\n[ ] @@ -0,0 +1,1 @@ c\n[ ] +c"))
           ;; Collapse the chunk from inside its body; @@ stays visible and the
           ;; cursor returns to the @@ line.
           (h/select! status-editor (+ 2 file-line))
           (command "majj.toggleFold")
           (wait-for "c.txt chunk body to hide" #(not (includes? "+c")))
-          (ok (includes? "[ ] A c.txt\n[ ] @@ -0,0 +1,1 @@"))
+          (ok (includes? "[ ] A c.txt\n[ ] @@ -0,0 +1,1 @@ c"))
           (is= (inc file-line) (.. status-editor -selection -active -line))
           ;; Expand the chunk again, then collapse the whole file from its
           ;; file line.
@@ -486,22 +486,22 @@
              (h/select! (h/line-index "[ ] +b2"))
              (command "majj.toggleSelect")
              (wait-for "partial selection markers"
-                       (fn [] (includes? "[◐] M b.txt\n[◐] @@ -1,1 +1,3 @@\n[ ] -b\n[ ] +b1\n[●] +b2\n[ ] +b3")))
+                       (fn [] (includes? "[◐] M b.txt\n[◐] @@ -1,1 +1,3 @@ b1\n[ ] -b\n[ ] +b1\n[●] +b2\n[ ] +b3")))
              ;; Toggle the chunk header with space: selects all lines in the
              ;; chunk ([●]), then deselects all ([ ]).
-             (h/select! (h/line-index "[◐] @@ -1,1 +1,3 @@"))
+             (h/select! (h/line-index "[◐] @@ -1,1 +1,3 @@ b1"))
              (command "majj.toggleSelect")
              (wait-for "full selection markers"
-                       (fn [] (includes? "[●] M b.txt\n[●] @@ -1,1 +1,3 @@\n[●] -b\n[●] +b1\n[●] +b2\n[●] +b3")))
+                       (fn [] (includes? "[●] M b.txt\n[●] @@ -1,1 +1,3 @@ b1\n[●] -b\n[●] +b1\n[●] +b2\n[●] +b3")))
              (command "majj.toggleSelect")
-             (wait-for "cleared selection markers" (fn [] (includes? "[ ] M b.txt\n[ ] @@ -1,1 +1,3 @@")))
+             (wait-for "cleared selection markers" (fn [] (includes? "[ ] M b.txt\n[ ] @@ -1,1 +1,3 @@ b1")))
              ;; Select -b and +b1 and split them into @- with s (majj.split).
              (h/select! (h/active-editor) (h/line-index "[ ] -b") (h/line-index "[ ] +b1"))
              (command "majj.toggleSelect")
              (wait-for "-b and +b1 selected" (fn [] (includes? "[●] -b\n[●] +b1\n[ ] +b2")))
              (command "majj.split")
              (wait-for "split to leave only +b2 and +b3 in @"
-                       (fn [] (includes? "[ ] @@ -1,1 +1,3 @@\n     b1\n[ ] +b2\n[ ] +b3")))
+                       (fn [] (includes? "[ ] @@ -1,1 +1,3 @@ b1\n     b1\n[ ] +b2\n[ ] +b3")))
              (is= "b1\n" (jj "file" "show" "-r" "@-" "b.txt"))
              ;; Select +b2 and squash it into @- with S (majj.squash).
              (h/select! (h/line-index "[ ] +b2"))
@@ -993,7 +993,7 @@
                           draft)
                (h/matches (regex (str "\\nJJ: ignore-rest\\nJJ: Do not modify or remove the line above\\.\\n"
                                       "JJ: Everything below it will be ignored\\.\\n"
-                                      "diff --git a\\/c\\.txt b\\/c\\.txt\\n(.*\\n)*?@@ -0,0 \\+1,1 @@\\n\\+c\\n"))
+                                      "diff --git a\\/c\\.txt b\\/c\\.txt\\n(.*\\n)*?@@ -0,0 \\+1,1 @@ c\\n\\+c\\n"))
                           draft)
                (h/insert-at-start! "Cancelled message")
                (command "majj.cancelEditing")
