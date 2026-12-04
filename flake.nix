@@ -17,10 +17,10 @@
 
   outputs =
     {
-      self,
       clj-nix,
       nixpkgs,
       tact,
+      ...
     }:
     let
       inherit (nixpkgs) lib;
@@ -287,10 +287,10 @@
             cli-coverage = cliCoverage;
             # The CLI on the JVM, which builds much faster than cli.
             cli-jar = cliJar;
+            default = cli;
             # An unpacked VS Code extension, usable with vscode-with-extensions
             # or home-manager's programs.vscode.extensions.
-            default = self.packages.${stdenv.hostPlatform.system}.majj;
-            majj = stdenv.mkDerivation rec {
+            vscodeExtension = stdenv.mkDerivation rec {
               pname = "vscode-extension-${manifest.publisher}-${manifest.name}";
               inherit (manifest) version;
               src = lib.fileset.toSource {
@@ -350,7 +350,7 @@
           majj = packages.cli;
           vscode-extensions = prev.vscode-extensions // {
             ${manifest.publisher} = prev.vscode-extensions.${manifest.publisher} or { } // {
-              ${manifest.name} = packages.majj;
+              ${manifest.name} = packages.vscodeExtension;
             };
           };
         };

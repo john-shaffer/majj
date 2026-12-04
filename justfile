@@ -8,7 +8,7 @@ default:
 
 # Build the extension into ./result
 build: _snapshot
-    nix build .#majj
+    nix build .#vscodeExtension
 
 # Build the CLI's native binary into ./result-cli
 build-cli: _snapshot

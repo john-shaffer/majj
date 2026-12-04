@@ -148,9 +148,9 @@ copy, just as running jj in a terminal does.
 
 ## Terminal
 
-`majj` (built with `just build-cli`, or `nix build .#cli`) opens the same
-status view in the terminal, for the jj workspace of the current directory.
-`majj status` prints it and exits instead.
+`majj` (built with `just build-cli` or `nix build .#cli`, or run with `nix run`)
+opens the same status view in the terminal, for the jj workspace of the current
+directory. `majj status` prints it and exits instead.
 
 Its keys are the extension's, except that `[` and `]` move to the previous or
 next change, file, or chunk rather than running `jj prev` and `jj next`. Move up
@@ -204,8 +204,9 @@ The integration tests run a real VS Code under Xvfb inside the Nix sandbox.
 For interactive development, `nix develop`, then press F5 in VS Code to compile the
 extension and launch an Extension Development Host.
 
-`just build` produces the extension under `result/share/vscode/extensions/jdsha.majj`,
-usable with `vscode-with-extensions` or home-manager's `programs.vscode`.
+`just build` (or `nix build .#vscodeExtension`) produces the extension under
+`result/share/vscode/extensions/jdsha.majj`, usable with `vscode-with-extensions`
+or home-manager's `programs.vscode`.
 
 ## License
 
